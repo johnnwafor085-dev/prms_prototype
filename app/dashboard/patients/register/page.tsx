@@ -1,93 +1,65 @@
 /**
- * app/(dashboard)/patients/register/page.tsx
+ * app/dashboard/patients/register/page.tsx
  *
  * Patient registration page — React Server Component.
- *
- * RESPONSIBILITIES:
- *   - Render the page heading and descriptive context
- *   - Mount the PatientRegistrationForm component
- *   - Export Next.js metadata for the browser tab title
- *
- * EXPLICITLY NOT RESPONSIBLE FOR:
- *   - Form state management        → components/forms/PatientRegistrationForm.tsx
- *   - Validation logic             → components/forms/PatientRegistrationForm.tsx
- *   - Persistence                  → services/patientService.ts (Stage 5 wiring pending)
- *   - Sidebar / header / nav       → app/(dashboard)/layout.tsx
- *   - Route protection             → middleware.ts
- *
- * DESIGN NOTES:
- *   - This file lives inside the (dashboard) route group, so it
- *     automatically inherits the sidebar, header, and role-based
- *     nav filtering from layout.tsx — no duplication needed here.
- *
- *   - middleware.ts already protects every path under this route
- *     group (PROTECTED_ROUTES includes "/patients"). This page
- *     does not need to re-check authentication — that would
- *     duplicate a concern that belongs solely to the middleware.
- *
- *   - Structurally identical to app/(auth)/login/page.tsx and
- *     app/(dashboard)/page.tsx: metadata export, thin Server
- *     Component, single composed child. This consistency is a
- *     direct, measurable maintainability property — every page
- *     in this codebase shares one template.
- *
- * CYCLOMATIC COMPLEXITY:
- *   PatientRegistrationPage: CC = 1
- *     +1  component entry
- *     No decision points — pure JSX composition.
  */
 
 import type { Metadata } from "next";
+import Link from "next/link";
 import PatientRegistrationForm from "@/components/forms/PatientRegistrationForm";
-
-// ─── Metadata ─────────────────────────────────────────────────────────────────
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
 
 export const metadata: Metadata = {
-  title:       "Register Patient — PRMS",
+  title: "Register Patient — PRMS",
   description: "Register a new patient record in the system.",
 };
 
-// ─── Page Component ───────────────────────────────────────────────────────────
-
-/**
- * PatientRegistrationPage
- *
- * Server Component shell for patient registration.
- * The sidebar, header, and route protection are all inherited
- * from the (dashboard) layout — this file is purely content.
- *
- * CC = 1 — pure composition, no branching.
- */
 export default function PatientRegistrationPage() {
   return (
-    <div className="max-w-3xl">
-
-      {/* ── Page Header ───────────────────────────────────────────────────── */}
-      <div className="mb-6 border-b border-gray-200 pb-5">
-        <h1 className="text-2xl font-bold text-gray-900">
-          Register Patient
-        </h1>
-        <p className="mt-1 text-sm text-gray-500">
-          Enter the patient&apos;s details below. A unique Patient ID will
-          be generated automatically upon registration.
-        </p>
+    <div className="animate-fade-in-up mx-auto max-w-3xl space-y-6">
+      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+            Register Patient
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Enter patient demographics and contact details. A unique Patient ID
+            is generated automatically upon submission.
+          </p>
+        </div>
+        <Link
+          href="/dashboard/patients"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 transition-colors hover:text-slate-900"
+        >
+          <svg
+            className="h-4 w-4"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={2}
+            aria-hidden="true"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M10 19l-7-7m0 0l7-7m-7 7h18"
+            />
+          </svg>
+          Patient Search
+        </Link>
       </div>
 
-      {/* ── Stage 4 Notice ────────────────────────────────────────────────────
-          Honest scope indicator, consistent with the dashboard's
-          Sprint 1 status banner. Removed once Stage 5 wires this
-          form to the persistence layer. */}
-      <div className="mb-6 rounded-md bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-700">
-        <strong className="font-semibold">Stage 4 — UI only:</strong>{" "}
-        This form validates input but does not yet save to the database.
-        Persistence will be enabled once the registration API is built.
-      </div>
-
-      {/* ── Registration Form ─────────────────────────────────────────────── */}
-      <div className="rounded-xl bg-white px-8 py-8 shadow-sm ring-1 ring-gray-200">
-        <PatientRegistrationForm />
-      </div>
-
+      <Card>
+        <CardHeader>
+          <CardTitle>New Patient Intake Form</CardTitle>
+          <CardDescription>
+            Verify patient details carefully before creating the record.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <PatientRegistrationForm />
+        </CardContent>
+      </Card>
     </div>
   );
 }

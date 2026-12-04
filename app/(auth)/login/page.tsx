@@ -2,149 +2,173 @@
  * app/(auth)/login/page.tsx
  *
  * Login page — React Server Component.
- *
- * RESPONSIBILITIES:
- *   - Render the page layout and visual branding
- *   - Mount the LoginForm component
- *   - Export Next.js metadata for the browser tab title
- *
- * EXPLICITLY NOT RESPONSIBLE FOR:
- *   - Form state management       → components/forms/LoginForm.tsx
- *   - API calls                   → components/forms/LoginForm.tsx
- *   - Credential validation       → services/authService.ts
- *   - Route protection            → middleware.ts
- *
- * DESIGN NOTES:
- *   - This is a React Server Component (RSC) by default in Next.js
- *     App Router. It runs only on the server — no JavaScript is
- *     sent to the browser for this file specifically.
- *
- *   - LoginForm is a Client Component ("use client") and is mounted
- *     inside this Server Component. Next.js handles the boundary
- *     automatically — the server renders the shell, the client
- *     hydrates the form.
- *
- *   - No logic exists in this file. CC = 1 is the theoretical
- *     minimum and is intentional. Page components in a layered
- *     architecture should be as thin as possible — they are
- *     composition roots, not logic containers.
- *
- *   - The card layout (white panel on grey background) is a
- *     deliberate UX decision for a clinical application:
- *     clean, uncluttered, focused on the task. No decorative
- *     elements that could distract in a healthcare environment.
- *
- * CYCLOMATIC COMPLEXITY:
- *   LoginPage: CC = 1
- *     +1  component entry
- *     No decision points — pure JSX composition.
+ * Presents a modern clinical SaaS authentication experience while
+ * keeping all authentication logic inside LoginForm and authService.
  */
 
 import type { Metadata } from "next";
 import LoginForm from "@/components/forms/LoginForm";
 
-// ─── Metadata ─────────────────────────────────────────────────────────────────
-
-/**
- * Next.js page metadata.
- * Rendered into <title> and <meta name="description"> by the framework.
- * Defined here rather than in layout.tsx so each page controls
- * its own title independently.
- */
 export const metadata: Metadata = {
-  title:       "Sign In — PRMS",
+  title: "Sign In — PRMS",
   description: "Sign in to access the Patient Record Management System.",
 };
 
-// ─── Page Component ───────────────────────────────────────────────────────────
+const CLINICAL_CAPABILITIES = [
+  {
+    title: "Role-Based Access Control",
+    description:
+      "Tailored clinical and administrative workflows for Administrators, Doctors, and Receptionists.",
+  },
+  {
+    title: "Structured Patient Records",
+    description:
+      "Fast lookup by Patient ID or name with validated registration, profile updates, and audit timestamps.",
+  },
+  {
+    title: "Administrative Reporting",
+    description:
+      "Complete patient registry reporting with secure session management.",
+  },
+];
 
-/**
- * LoginPage
- *
- * Server Component shell for the authentication screen.
- * Renders branding, a descriptive heading, and the LoginForm.
- *
- * CC = 1 — no branching, pure composition.
- */
 export default function LoginPage() {
   return (
-
-    /*
-     * Full-screen centred layout.
-     * min-h-screen ensures the card is vertically centred
-     * regardless of viewport height.
-     * bg-gray-50 provides a neutral clinical background.
-     */
-    <main className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-12">
-
-      <div className="w-full max-w-md">
-
-        {/* ── Branding Header ───────────────────────────────────────────────
-            System name and subtitle positioned above the card.
-            Kept outside the card so the card remains focused
-            entirely on the form interaction. */}
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-blue-600">
-            {/* Medical cross icon — reinforces healthcare context */}
-            <svg
-              className="h-7 w-7 text-white"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 4v16m8-8H4"
-              />
-            </svg>
+    <main className="grid min-h-screen bg-slate-50 lg:grid-cols-12">
+      {/* Left Brand & Context Panel (Desktop) */}
+      <section
+        aria-label="System overview"
+        className="relative hidden flex-col justify-between bg-slate-900 px-12 py-12 text-white lg:col-span-5 lg:flex xl:px-16"
+      >
+        <div>
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 shadow-sm">
+              <svg
+                className="h-5 w-5 text-white"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2.25}
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 4v16m8-8H4"
+                />
+              </svg>
+            </div>
+            <div>
+              <p className="text-base font-semibold tracking-tight text-white">
+                PRMS
+              </p>
+              <p className="text-xs text-slate-400">
+                Patient Record Management System
+              </p>
+            </div>
           </div>
 
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900">
-            Patient Record Management System
-          </h1>
-
-          <p className="mt-1 text-sm text-gray-500">
-            Research Prototype — MSc Software Engineering
-          </p>
-        </div>
-
-        {/* ── Login Card ────────────────────────────────────────────────────
-            White elevated panel containing the form.
-            Shadow and rounded corners follow standard
-            card conventions for clinical web interfaces. */}
-        <div className="rounded-xl bg-white px-8 py-10 shadow-md ring-1 ring-gray-200">
-
-          {/* Card heading — separate from the page h1 above */}
-          <div className="mb-6">
-            <h2 className="text-lg font-semibold text-gray-900">
-              Sign in to your account
-            </h2>
-            <p className="mt-1 text-sm text-gray-500">
-              Enter your credentials to access patient records.
+          <div className="mt-14 max-w-md">
+            <span className="inline-flex items-center gap-2 rounded-full border border-teal-500/30 bg-teal-500/10 px-3 py-1 text-xs font-medium text-teal-300">
+              <span className="h-1.5 w-1.5 rounded-full bg-teal-400" />
+              Clinical Operations Portal
+            </span>
+            <h1 className="mt-4 text-3xl font-semibold tracking-tight text-white">
+              Reliable patient record management for modern care teams.
+            </h1>
+            <p className="mt-3 text-sm leading-relaxed text-slate-300">
+              Centralise patient registration, record retrieval, and
+              administrative reporting in a secure, role-aware workspace.
             </p>
           </div>
 
-          {/* ── Login Form ──────────────────────────────────────────────────
-              All interactive behaviour lives here.
-              This page knows nothing about how the form works —
-              it only knows that a LoginForm exists. */}
-          <LoginForm />
-
+          <ul className="mt-10 max-w-md space-y-5">
+            {CLINICAL_CAPABILITIES.map((item) => (
+              <li key={item.title} className="flex items-start gap-3.5">
+                <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-blue-600/20 text-blue-400">
+                  <svg
+                    className="h-4 w-4"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M5 13l4 4L19 7"
+                    />
+                  </svg>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-white">{item.title}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-slate-400">
+                    {item.description}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
 
-        {/* ── Footer Note ───────────────────────────────────────────────────
-            Reinforces that this is a research prototype.
-            Important for ethical compliance — synthetic data context. */}
-        <p className="mt-6 text-center text-xs text-gray-400">
-          This system uses synthetic data for research purposes only.
-          No real patient information is stored or processed.
-        </p>
+        <div className="border-t border-slate-800 pt-6">
+          <p className="text-xs text-slate-400">
+            Prototype environment using synthetic patient records for evaluation
+            and demonstration. No real clinical or production patient data is
+            stored.
+          </p>
+        </div>
+      </section>
 
-      </div>
+      {/* Right Authentication Form Panel */}
+      <section className="flex flex-col items-center justify-center px-4 py-6 sm:px-6 sm:py-8 lg:col-span-7 lg:px-12">
+        <div className="animate-fade-in-up w-full max-w-md">
+          {/* Mobile / Tablet Compact Brand Header */}
+          <div className="mb-8 text-center lg:hidden">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-700 shadow-sm">
+              <svg
+                className="h-6 w-6 text-white"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2.25}
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 4v16m8-8H4"
+                />
+              </svg>
+            </div>
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+              Patient Record Management System
+            </h1>
+            <p className="mt-1 text-sm text-slate-500">
+              Clinical Operations Portal
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm sm:p-10">
+            <div className="mb-7">
+              <h2 className="text-xl font-semibold tracking-tight text-slate-900">
+                Sign in to your account
+              </h2>
+              <p className="mt-1.5 text-sm text-slate-500">
+                Enter your authorised staff credentials to continue.
+              </p>
+            </div>
+
+            <LoginForm />
+          </div>
+
+          <p className="mt-6 text-center text-xs text-slate-500">
+            Protected by HttpOnly JWT session authentication. Synthetic
+            prototype data only.
+          </p>
+        </div>
+      </section>
     </main>
   );
 }

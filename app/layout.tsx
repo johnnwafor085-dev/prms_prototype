@@ -7,15 +7,12 @@
  */
 
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
-
-const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "PRMS — Patient Record Management System",
   description:
-    "An Agile-developed patient record management system evaluated using McCabe and Halstead complexity metrics.",
+    "Clinical Patient Record Management System for patient registration, record search, care administration, and reporting.",
 };
 
 interface RootLayoutProps {
@@ -25,7 +22,9 @@ interface RootLayoutProps {
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
     <html lang="en">
-      <body className={inter.className}>{children}</body>
+      <body className="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900">
+        {children}
+      </body>
     </html>
   );
 }

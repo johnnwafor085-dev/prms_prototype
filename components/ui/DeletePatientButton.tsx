@@ -1,52 +1,9 @@
 /**
  * components/ui/DeletePatientButton.tsx
  *
- * Reusable patient-deletion trigger — Client Component.
- *
- * RESPONSIBILITIES:
- *   - Confirm intent before deleting (native window.confirm())
- *   - Call DELETE /api/patients/[patientId]
- *   - Display a loading state during the request
- *   - Navigate to patient search results on success
- *   - Surface an error message if deletion fails
- *
- * EXPLICITLY NOT RESPONSIBLE FOR:
- *   - Existence checking, actual deletion
- *       → services/patientService.ts
- *   - Authentication                → middleware.ts
- *
- * DESIGN NOTE — confirmation mechanism:
- *   Uses the native window.confirm() rather than a custom modal
- *   component. No dialog/modal primitive exists anywhere in this
- *   codebase, and building one now — with the associated overlay,
- *   focus-trapping, and dismiss-on-escape concerns a "proper" modal
- *   requires — would introduce a new UI pattern justified by a
- *   single use case. window.confirm() is a native browser API
- *   requiring no new component or dependency, and is functionally
- *   sufficient as a destructive-action guard. This is a deliberate
- *   scope decision, consistent with this project's repeated
- *   rejection of unjustified structural additions (see
- *   metrics/methodology.md Sections 2.2, 2.11-2.13), not an
- *   oversight.
- *
- * DESIGN NOTE — props:
- *   Takes only a patientId string, not a full patient object,
- *   matching deletePatient(patientId: string)'s own signature.
- *   Deletion never needs more than the identifier.
- *
- * DESIGN NOTE — navigation:
- *   Navigates to /dashboard/patients (search results) on success,
- *   not back to the (now-deleted, now-404) detail page the user
- *   was viewing.
- *
- * CYCLOMATIC COMPLEXITY:
- *   handleDelete():            CC = 4
- *     +1  function entry
- *     +1  confirmation check (window.confirm() result)
- *     +1  response.ok check
- *     +1  try/catch decision point
- *
- *   DeletePatientButton():     CC = 1
+ * Reusable patient-deletion trigger with accessible confirmation Modal.
+ * Preserves DELETE /api/patients/[patientId] and navigation to
+ * /dashboard/patients on success.
  */
 
 "use client";
@@ -54,39 +11,37 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Button from "@/components/ui/Button";
+import Modal from "@/components/ui/Modal";
+import Alert from "@/components/ui/Alert";
 
 interface DeletePatientButtonProps {
   patientId: string;
+  patientName?: string;
 }
 
-export default function DeletePatientButton({ patientId }: DeletePatientButtonProps) {
+export default function DeletePatientButton({
+  patientId,
+  patientName,
+}: DeletePatientButtonProps) {
   const router = useRouter();
 
+  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
-  const [error, setError]           = useState<string>("");
+  const [error, setError] = useState<string>("");
 
-  /**
-   * handleDelete
-   *
-   * CC = 4:
-   *   +1  function entry
-   *   +1  confirmation check
-   *   +1  response.ok check
-   *   +1  try/catch decision point
-   */
-  async function handleDelete(): Promise<void> {
+  function handleOpenModal(): void {
     setError("");
+    setIsModalOpen(true);
+  }
 
-    // Guard — require explicit confirmation before proceeding.
-    // A "Cancel" response aborts with no further action and no
-    // network call made.
-    const confirmed = window.confirm(
-      `Are you sure you want to delete patient ${patientId}? This action cannot be undone.`
-    );
-    if (!confirmed) {
-      return;
-    }
+  function handleCloseModal(): void {
+    if (isDeleting) return;
+    setError("");
+    setIsModalOpen(false);
+  }
 
+  async function handleConfirmDelete(): Promise<void> {
+    setError("");
     setIsDeleting(true);
 
     try {
@@ -101,31 +56,69 @@ export default function DeletePatientButton({ patientId }: DeletePatientButtonPr
         return;
       }
 
+      setIsModalOpen(false);
       router.push("/dashboard/patients");
-
+      router.refresh();
     } catch {
-      setError("Unable to connect. Please check your connection and try again.");
-
+      setError(
+        "Unable to connect. Please check your connection and try again."
+      );
     } finally {
       setIsDeleting(false);
     }
   }
 
   return (
-    <div className="flex flex-col items-end gap-2">
-      <Button
-        variant="danger"
-        isLoading={isDeleting}
-        onClick={handleDelete}
-      >
+    <>
+      <Button variant="danger" onClick={handleOpenModal}>
         Delete Patient
       </Button>
 
-      {error && (
-        <p role="alert" className="text-xs text-red-600">
-          {error}
-        </p>
-      )}
-    </div>
+      <Modal
+        isOpen={isModalOpen}
+        onClose={handleCloseModal}
+        title="Delete patient record?"
+        description="This action permanently removes the patient record from the registry."
+        maxWidth="md"
+        footer={
+          <>
+            <Button
+              variant="outline"
+              onClick={handleCloseModal}
+              disabled={isDeleting}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              isLoading={isDeleting}
+              onClick={handleConfirmDelete}
+            >
+              Confirm Delete
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          {error && <Alert variant="error">{error}</Alert>}
+
+          <div className="rounded-lg border border-red-200 bg-red-50/70 p-4">
+            <p className="text-sm text-red-900">
+              You are about to permanently delete{" "}
+              {patientName ? (
+                <strong className="font-semibold">{patientName}</strong>
+              ) : (
+                "this patient record"
+              )}{" "}
+              (<span className="font-mono font-semibold">{patientId}</span>).
+            </p>
+            <p className="mt-1.5 text-xs text-red-700">
+              This operation cannot be undone. Verify you have selected the
+              correct patient identifier before proceeding.
+            </p>
+          </div>
+        </div>
+      </Modal>
+    </>
   );
 }

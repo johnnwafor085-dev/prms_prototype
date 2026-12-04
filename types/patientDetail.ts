@@ -61,7 +61,6 @@
  *   A type alias contributes no executable logic.
  */
 
-import { IPatient } from "@/types/patient";
 import { PersistedPatient } from "@/types/patient";
 // ─── Patient Detail Response ──────────────────────────────────────────────────
 

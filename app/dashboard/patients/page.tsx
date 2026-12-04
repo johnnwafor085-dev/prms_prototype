@@ -2,106 +2,67 @@
  * app/dashboard/patients/page.tsx
  *
  * Patient Search page — Client Component.
- *
- * RESPONSIBILITIES:
- *   - Render a single search input (matches Patient ID, first
- *     name, or last name — per the actual capability of
- *     searchPatients())
- *   - Call GET /api/patients/search with the query parameter
- *   - Render results in a table, or an empty-state / error message
- *   - Navigate to the patient detail page on "View" click
- *
- * EXPLICITLY NOT RESPONSIBLE FOR:
- *   - Matching strategy            → services/patientSearchService.ts
- *   - Authentication                → middleware.ts
- *   - Database access               → never touches Mongoose
- *
- * SCOPE NOTE (deliberate, not an oversight):
- *   This page does NOT include a gender filter dropdown or
- *   pagination controls. Both were considered during Stage 4
- *   planning and explicitly excluded: PatientSearchRequest has no
- *   gender field, and searchPatients() returns a plain array, not
- *   a paginated response. Both were deliberately removed from the
- *   API/service layers in Sprint 2 Stage 1 to avoid building
- *   structure ahead of genuine need. Adding UI controls for
- *   capabilities the underlying layers do not support would
- *   produce non-functional UI elements — a maintainability problem
- *   in its own right (UI that lies about what it does). If gender
- *   filtering or pagination become genuine requirements in a later
- *   sprint, the API and service layers should be extended first,
- *   and this page updated to match — not the reverse.
- *
- * DESIGN NOTES:
- *   - Reuses Input and Button from Sprint 1's component library.
- *     No new UI primitives were created for this page.
- *
- *   - "Reset" is implemented as simply clearing the search input
- *     and the results state, not as a separate, more complex
- *     concept — there is no additional filter state to reset to a
- *     default, since gender filtering does not exist.
- *
- *   - This is a Client Component ("use client") because it manages
- *     interactive state (query text, loading, results, error) and
- *     performs a fetch() call on user action — consistent with
- *     LoginForm.tsx and PatientRegistrationForm.tsx from Sprint 1.
- *
- *   - The page itself is the form/results container — no separate
- *     "PatientSearchForm" component was extracted. Unlike
- *     LoginForm/PatientRegistrationForm (which were extracted from
- *     their pages because the pages needed to remain Server
- *     Components), this entire page must be a Client Component
- *     regardless, since the results table itself is interactive
- *     (per-row View navigation). Extracting a separate form
- *     component here would not provide the same Server/Client
- *     boundary benefit it did in Sprint 1, so it was not done
- *     purely for the sake of mirroring that pattern.
- *
- * CYCLOMATIC COMPLEXITY:
- *   handleSearch():       CC = 3
- *     +1  function entry
- *     +1  response.ok check
- *     +1  try/catch decision point
- *
- *   PatientSearchPage():  CC = 4
- *     +1  component entry
- *     +1  isLoading conditional render
- *     +1  error conditional render
- *     +1  empty-results vs. populated-results conditional render
+ * Preserves GET /api/patients/search?query=... contract while
+ * delivering modern search UX, loading skeletons, empty states,
+ * and responsive desktop table + mobile card views.
  */
 
 "use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import Input  from "@/components/ui/Input";
+import Link from "next/link";
+import SearchInput from "@/components/ui/SearchInput";
 import Button from "@/components/ui/Button";
+import Badge from "@/components/ui/Badge";
+import Alert from "@/components/ui/Alert";
+import { Card, CardContent } from "@/components/ui/Card";
+import { TableSkeleton } from "@/components/ui/Skeleton";
+import {
+  EmptyState,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableHeaderCell,
+  TableRow,
+} from "@/components/ui/Table";
 import { PatientSearchResult } from "@/types/patientSearch";
+
+const GENDER_BADGE_VARIANT: Record<string, "primary" | "teal" | "neutral"> = {
+  Male: "primary",
+  Female: "teal",
+  Other: "neutral",
+};
+
+type SearchViewState = "loading" | "error" | "idle" | "empty" | "populated";
+
+function getSearchViewState(
+  isLoading: boolean,
+  error: string,
+  hasSearched: boolean,
+  resultCount: number
+): SearchViewState {
+  if (isLoading) return "loading";
+  if (error) return "error";
+  if (!hasSearched) return "idle";
+  if (resultCount === 0) return "empty";
+  return "populated";
+}
 
 export default function PatientSearchPage() {
   const router = useRouter();
 
-  // ── State ──────────────────────────────────────────────────────────────────
-
-  const [query, setQuery]       = useState<string>("");
-  const [results, setResults]   = useState<PatientSearchResult[]>([]);
+  const [query, setQuery] = useState<string>("");
+  const [results, setResults] = useState<PatientSearchResult[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [error, setError]       = useState<string>("");
+  const [error, setError] = useState<string>("");
   const [hasSearched, setHasSearched] = useState<boolean>(false);
 
-  // ── Search Handler ─────────────────────────────────────────────────────────
-
-  /**
-   * handleSearch
-   *
-   * Calls GET /api/patients/search with the current query and
-   * updates state based on the response.
-   *
-   * CC = 3:
-   *   +1  function entry
-   *   +1  response.ok check
-   *   +1  try/catch decision point
-   */
-  async function handleSearch(event: React.FormEvent<HTMLFormElement>): Promise<void> {
+  async function handleSearch(
+    event: React.FormEvent<HTMLFormElement>
+  ): Promise<void> {
     event.preventDefault();
     setIsLoading(true);
     setError("");
@@ -120,23 +81,16 @@ export default function PatientSearchPage() {
 
       setResults(data.data.results);
       setHasSearched(true);
-
     } catch {
-      setError("Unable to connect. Please check your connection and try again.");
+      setError(
+        "Unable to connect. Please check your connection and try again."
+      );
       setResults([]);
-
     } finally {
       setIsLoading(false);
     }
   }
 
-  /**
-   * handleReset
-   *
-   * Clears the search input and results. No separate filter state
-   * exists to reset (see scope note above).
-   * CC = 1 — no branching.
-   */
   function handleReset(): void {
     setQuery("");
     setResults([]);
@@ -144,95 +98,210 @@ export default function PatientSearchPage() {
     setHasSearched(false);
   }
 
-  // ── Render ─────────────────────────────────────────────────────────────────
+  const viewState = getSearchViewState(
+    isLoading,
+    error,
+    hasSearched,
+    results.length
+  );
 
   return (
-    <div className="max-w-5xl">
-
-      {/* ── Page Header ───────────────────────────────────────────────────── */}
-      <div className="mb-6 border-b border-gray-200 pb-5">
-        <h1 className="text-2xl font-bold text-gray-900">Search Patients</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          Search by Patient ID, first name, or last name.
-        </p>
+    <div className="animate-fade-in-up space-y-6">
+      {/* Page Header */}
+      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+            Patient Search
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Locate patient records by Patient ID, first name, or last name.
+          </p>
+        </div>
       </div>
 
-      {/* ── Search Form ───────────────────────────────────────────────────── */}
-      <form
-        onSubmit={handleSearch}
-        className="mb-6 flex items-end gap-3 rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-200"
-        aria-label="Patient search form"
-      >
-        <div className="flex-1">
-          <Input
-            label="Search"
-            name="query"
-            type="text"
-            placeholder="Patient ID, first name, or last name"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
-        <Button type="submit" isLoading={isLoading}>
-          Search
-        </Button>
-        <Button type="button" variant="secondary" onClick={handleReset}>
-          Reset
-        </Button>
-      </form>
+      {/* Search Form */}
+      <Card>
+        <CardContent className="p-5">
+          <form
+            onSubmit={handleSearch}
+            className="flex flex-col gap-3 sm:flex-row sm:items-end"
+            aria-label="Patient search form"
+          >
+            <div className="flex-1">
+              <SearchInput
+                label="Search registry"
+                name="query"
+                placeholder="Enter Patient ID (e.g. PAT-...) or patient name"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onClear={handleReset}
+              />
+            </div>
+            <div className="flex gap-2.5">
+              <Button
+                type="submit"
+                isLoading={isLoading}
+                className="flex-1 sm:flex-none"
+              >
+                Search
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleReset}
+                className="flex-1 sm:flex-none"
+              >
+                Reset
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
 
-      {/* ── Error State ───────────────────────────────────────────────────── */}
-      {error && (
-        <div
-          role="alert"
-          className="mb-6 rounded-md bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700"
-        >
+      {/* Loading State */}
+      {viewState === "loading" && <TableSkeleton rows={4} columns={4} />}
+
+      {/* Error State */}
+      {viewState === "error" && (
+        <Alert variant="error" title="Search error">
           {error}
-        </div>
+        </Alert>
       )}
 
-      {/* ── Empty State ───────────────────────────────────────────────────── */}
-      {hasSearched && !error && results.length === 0 && (
-        <div className="rounded-md bg-gray-50 border border-gray-200 px-4 py-8 text-center text-sm text-gray-500">
-          No patients found matching &quot;{query}&quot;.
-        </div>
+      {/* Initial Idle Prompt */}
+      {viewState === "idle" && (
+        <EmptyState
+          title="Search the patient registry"
+          description="Enter a Patient ID, first name, or last name above to view matching patient records."
+          icon={
+            <svg
+              className="h-6 w-6"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={1.75}
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 105.64 5.64a7.5 7.5 0 0011.01 11.01z"
+              />
+            </svg>
+          }
+        />
       )}
 
-      {/* ── Results Table ─────────────────────────────────────────────────── */}
-      {results.length > 0 && (
-        <div className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-gray-200">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-gray-200 bg-gray-50">
-              <tr>
-                <th className="px-4 py-3 font-medium text-gray-500">Patient ID</th>
-                <th className="px-4 py-3 font-medium text-gray-500">First Name</th>
-                <th className="px-4 py-3 font-medium text-gray-500">Last Name</th>
-                <th className="px-4 py-3 font-medium text-gray-500">Gender</th>
-                <th className="px-4 py-3 font-medium text-gray-500">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {results.map((patient) => (
-                <tr key={patient.patientId}>
-                  <td className="px-4 py-3 font-mono text-gray-900">{patient.patientId}</td>
-                  <td className="px-4 py-3 text-gray-700">{patient.firstName}</td>
-                  <td className="px-4 py-3 text-gray-700">{patient.lastName}</td>
-                  <td className="px-4 py-3 text-gray-700">{patient.gender}</td>
-                  <td className="px-4 py-3">
-                    <Button
-                      variant="secondary"
-                      onClick={() => router.push(`/dashboard/patients/${patient.patientId}`)}
-                    >
-                      View
-                    </Button>
-                  </td>
+      {/* Empty Search Result */}
+      {viewState === "empty" && (
+        <EmptyState
+          title="No matching patients found"
+          description={`No patient records matched "${query}". Check the spelling or try searching by Patient ID.`}
+          action={
+            <Button variant="outline" size="sm" onClick={handleReset}>
+              Clear search
+            </Button>
+          }
+        />
+      )}
+
+      {/* Populated Results */}
+      {viewState === "populated" && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-slate-600">
+              Found{" "}
+              <span className="font-semibold text-slate-900">
+                {results.length}
+              </span>{" "}
+              {results.length === 1 ? "patient" : "patients"}
+            </p>
+          </div>
+
+          {/* Desktop / Tablet Table */}
+          <TableContainer className="hidden sm:block">
+            <Table>
+              <TableHead>
+                <tr>
+                  <TableHeaderCell>Patient ID</TableHeaderCell>
+                  <TableHeaderCell>Patient Name</TableHeaderCell>
+                  <TableHeaderCell>Gender</TableHeaderCell>
+                  <TableHeaderCell className="text-right">
+                    Actions
+                  </TableHeaderCell>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </TableHead>
+              <TableBody>
+                {results.map((patient) => (
+                  <TableRow key={patient.patientId}>
+                    <TableCell className="font-mono font-medium text-slate-900">
+                      {patient.patientId}
+                    </TableCell>
+                    <TableCell className="font-medium text-slate-900">
+                      {patient.firstName} {patient.lastName}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={
+                          GENDER_BADGE_VARIANT[patient.gender] ?? "neutral"
+                        }
+                      >
+                        {patient.gender}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          router.push(
+                            `/dashboard/patients/${patient.patientId}`
+                          )
+                        }
+                      >
+                        View Record
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+
+          {/* Mobile Card List */}
+          <div className="space-y-3 sm:hidden">
+            {results.map((patient) => (
+              <Card key={patient.patientId}>
+                <CardContent className="flex items-center justify-between gap-3 p-4">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-900">
+                      {patient.firstName} {patient.lastName}
+                    </p>
+                    <div className="mt-1 flex items-center gap-2">
+                      <span className="font-mono text-xs text-slate-500">
+                        {patient.patientId}
+                      </span>
+                      <Badge
+                        variant={
+                          GENDER_BADGE_VARIANT[patient.gender] ?? "neutral"
+                        }
+                      >
+                        {patient.gender}
+                      </Badge>
+                    </div>
+                  </div>
+                  <Link
+                    href={`/dashboard/patients/${patient.patientId}`}
+                    className="inline-flex h-9 shrink-0 items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    View
+                  </Link>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         </div>
       )}
-
     </div>
   );
 }
