@@ -51,7 +51,9 @@ import { COLLECTIONS } from "@/utils/constants";
  * defines _id with a different (ObjectId) type than our string
  * version in IPatient.
  */
-export interface IPatientDocument extends Omit<IPatient, "_id">, Document {}
+export interface IPatientDocument extends Omit<IPatient, "_id">, Document {
+  clinicalEncounterWriteVersion: number;
+}
 
 // ─── Schema ───────────────────────────────────────────────────────────────────
 
@@ -118,6 +120,13 @@ const PatientSchema = new Schema<IPatientDocument>(
       enum: ["Active", "Inactive"] satisfies PatientStatus[],
       default: "Active",
       required: true,
+    },
+    clinicalEncounterWriteVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
+      select: false,
+      immutable: false,
     },
   },
   {

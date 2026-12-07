@@ -120,6 +120,7 @@ const UPDATE_REASON_TO_STATUS: Record<PatientUpdateFailureReason, number> = {
  */
 const DELETE_REASON_TO_STATUS: Record<PatientDeleteFailureReason, number> = {
   NOT_FOUND:     404,
+  CONFLICT:      409,
   SERVER_ERROR:  500,
 };
 

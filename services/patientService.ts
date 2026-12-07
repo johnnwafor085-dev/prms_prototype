@@ -52,7 +52,9 @@
  *   validation logic with five required fields.
  */
 
+import mongoose, { Types } from "mongoose";
 import { connectToDatabase } from "@/lib/mongodb";
+import ClinicalEncounterModel from "@/models/ClinicalEncounter";
 import { generatePatientId } from "@/utils/generatePatientId";
 import PatientModel from "@/models/Patient";
 import {
@@ -83,6 +85,103 @@ import { isPatientUpdateAuthorized } from "@/lib/patientAuthorization";
 export type PatientRegistrationResult =
   | { success: true; patient: Omit<IPatient, "_id"> }
   | { success: false; message: string; fieldErrors?: PatientRegistrationErrors };
+
+export interface PatientDeleteStore {
+  deletePatientIfNoClinicalEncounters(
+    patientId: string
+  ): Promise<PatientDeleteResult>;
+}
+
+class EncounterDeletionConflictError extends Error {}
+
+const mongoPatientDeleteStore: PatientDeleteStore = {
+  async deletePatientIfNoClinicalEncounters(patientId) {
+    await connectToDatabase();
+    const session = await mongoose.startSession();
+    let outcome: PatientDeleteResult;
+
+    try {
+      await session.withTransaction(async () => {
+        const patient = await PatientModel.findOne({ patientId })
+          .select("_id patientId")
+          .session(session)
+          .lean<{ _id: Types.ObjectId; patientId: string }>()
+          .exec();
+        if (!patient) {
+          outcome = {
+            success: false,
+            reason: "NOT_FOUND",
+            message: "Patient not found.",
+          };
+          return;
+        }
+
+        const fencedPatient = await PatientModel.findOneAndUpdate(
+          { _id: patient._id },
+          { $inc: { clinicalEncounterWriteVersion: 1 } },
+          { new: true, session, runValidators: true }
+        )
+          .select("_id")
+          .lean<{ _id: Types.ObjectId }>()
+          .exec();
+        if (!fencedPatient) {
+          outcome = {
+            success: false,
+            reason: "NOT_FOUND",
+            message: "Patient not found.",
+          };
+          return;
+        }
+
+        const encounter = await ClinicalEncounterModel.findOne({
+          patient: patient._id,
+        })
+          .select("_id")
+          .session(session)
+          .lean<{ _id: Types.ObjectId }>()
+          .exec();
+        if (encounter) {
+          throw new EncounterDeletionConflictError(
+            "Patients with clinical encounters cannot be deleted."
+          );
+        }
+
+        const deleted = await PatientModel.findOneAndDelete(
+          { _id: patient._id },
+          { session }
+        ).exec();
+        if (!deleted) {
+          outcome = {
+            success: false,
+            reason: "NOT_FOUND",
+            message: "Patient not found.",
+          };
+          return;
+        }
+
+        outcome = { success: true, patientId };
+      });
+
+      return outcome!;
+    } catch (error) {
+      if (error instanceof EncounterDeletionConflictError) {
+        return {
+          success: false,
+          reason: "CONFLICT",
+          message: "Patients with clinical encounters cannot be deleted.",
+        };
+      }
+      console.error("[deletePatientIfNoClinicalEncounters]", error);
+      return {
+        success: false,
+        reason: "SERVER_ERROR",
+        message: "Unable to delete patient. Please try again.",
+      };
+    } finally {
+      await session.endSession();
+    }
+  },
+};
 
 // ─── Validation ───────────────────────────────────────────────────────────────
 
@@ -704,27 +803,20 @@ export async function updatePatient(
 // ─── Delete Patient ─────────────────────────────────────────────────────────────
 
 export async function deletePatient(
-  patientId: string
+  patientId: string,
+  store: PatientDeleteStore = mongoPatientDeleteStore
 ): Promise<PatientDeleteResult> {
 
   if (!patientId?.trim()) {
     return { success: false, reason: "NOT_FOUND", message: "Patient ID is required." };
   }
 
-  await connectToDatabase();
-
   try {
-    const deleted = await PatientModel.findOneAndDelete({
-      patientId: patientId.trim(),
-    });
+    const normalizedPatientId = patientId.trim();
+    return await store.deletePatientIfNoClinicalEncounters(normalizedPatientId);
 
-    if (!deleted) {
-      return { success: false, reason: "NOT_FOUND", message: "Patient not found." };
-    }
-
-    return { success: true, patientId: patientId.trim() };
-
-  } catch {
+  } catch (error) {
+    console.error("[deletePatient]", error);
     return { success: false, reason: "SERVER_ERROR", message: "Unable to delete patient. Please try again." };
   }
 }

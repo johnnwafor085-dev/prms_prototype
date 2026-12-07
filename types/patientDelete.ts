@@ -60,11 +60,13 @@
  * success: true  → carries the patientId that was deleted, for
  *                   confirmation messaging (e.g. "Patient
  *                   PAT-XXXXXX was deleted")
- * success: false → carries a message (e.g. "Patient not found",
- *                   mirroring getPatientById()'s existing
- *                   not-found handling from Sprint 2)
+ * success: false → carries a reason and message (not found, or a
+ *                   conflict when clinical encounters still reference it)
  */
-export type PatientDeleteFailureReason = "NOT_FOUND" | "SERVER_ERROR";
+export type PatientDeleteFailureReason =
+  | "NOT_FOUND"
+  | "CONFLICT"
+  | "SERVER_ERROR";
 
 export type PatientDeleteResult =
   | { success: true;  patientId: string }

@@ -19,8 +19,9 @@ export const DEFAULT_REDIRECT = "/dashboard";
 
 /** MongoDB collection names. */
 export const COLLECTIONS = {
-  USERS:    "users",
-  PATIENTS: "patients",
+  USERS:               "users",
+  PATIENTS:            "patients",
+  CLINICAL_ENCOUNTERS: "clinical_encounters",
 } as const;
 
 /** Patient ID prefix for generated IDs. */

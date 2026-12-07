@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --env-file=.env.local --test tests/sprint5.test.ts"
+    "test": "tsx --env-file=.env.local --test tests/sprint5.test.ts tests/sprint6.test.ts",
+    "test:sprint6": "tsx --env-file=.env.local --test tests/sprint6.test.ts",
+    "test:sprint6:integration": "tsx --env-file=.env.local --test tests/sprint6.integration.test.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

@@ -57,6 +57,12 @@ export type {
   PatientRegistrationInput,
   PatientStatus,
 } from "@/types/patient";
+export type {
+  ClinicalEncounterCreateInput,
+  ClinicalEncounterResponse,
+  ClinicalEncounterStatus,
+  ClinicalEncounterUpdateInput,
+} from "@/types/clinicalEncounter";
 
 // ─── API ──────────────────────────────────────────────────────────────────────
 

@@ -18,6 +18,7 @@ import { UserRole } from "@/types";
 import { LOGIN_ROUTE } from "@/utils/constants";
 import Badge from "@/components/ui/Badge";
 import Dropdown from "@/components/ui/Dropdown";
+import { DashboardRoleContext } from "@/components/layout/DashboardRoleContext";
 
 interface DashboardShellProps {
   userRole: UserRole;
@@ -220,6 +221,7 @@ export default function DashboardShell({
   }
 
   return (
+    <DashboardRoleContext.Provider value={userRole}>
     <div className="flex min-h-screen bg-slate-50">
       {/* Desktop Sidebar */}
       <aside
@@ -528,5 +530,6 @@ export default function DashboardShell({
         </main>
       </div>
     </div>
+    </DashboardRoleContext.Provider>
   );
 }

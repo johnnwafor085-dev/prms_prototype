@@ -8,7 +8,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useContext, useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import Button from "@/components/ui/Button";
@@ -18,6 +18,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { DetailSkeleton } from "@/components/ui/Skeleton";
 import DeletePatientButton from "@/components/ui/DeletePatientButton";
 import { PatientDetailResponse } from "@/types/patientDetail";
+import ClinicalEncountersPanel from "@/components/clinical/ClinicalEncountersPanel";
+import { DashboardRoleContext } from "@/components/layout/DashboardRoleContext";
+import { UserRole } from "@/types";
 
 const GENDER_BADGE_VARIANT: Record<string, "primary" | "teal" | "neutral"> = {
   Male: "primary",
@@ -41,6 +44,7 @@ function computeAgeLabel(dateOfBirth: string | Date): string {
 export default function PatientDetailPage() {
   const params = useParams<{ patientId: string }>();
   const router = useRouter();
+  const userRole = useContext(DashboardRoleContext);
 
   const [patient, setPatient] = useState<PatientDetailResponse | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -321,6 +325,13 @@ export default function PatientDetailPage() {
               </CardContent>
             </Card>
           </div>
+
+          {userRole && userRole !== UserRole.RECEPTIONIST && (
+            <ClinicalEncountersPanel
+              patientId={patient.patientId}
+              role={userRole}
+            />
+          )}
 
           {/* Audit Metadata */}
           <Card>
