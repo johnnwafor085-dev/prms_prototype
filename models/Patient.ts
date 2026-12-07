@@ -36,7 +36,7 @@
  */
 
 import mongoose, { Schema, Document, Model } from "mongoose";
-import { IPatient, Gender } from "@/types/patient";
+import { IPatient, GENDER_VALUES, PatientStatus } from "@/types/patient";
 import { COLLECTIONS } from "@/utils/constants";
 
 // ─── Document Interface ───────────────────────────────────────────────────────
@@ -79,7 +79,7 @@ const PatientSchema = new Schema<IPatientDocument>(
     },
     gender: {
       type:     String,
-      enum:     ["Male", "Female", "Other"] satisfies Gender[],
+      enum:     GENDER_VALUES,
       required: [true, "Gender is required"],
     },
     phoneNumber: {
@@ -91,6 +91,33 @@ const PatientSchema = new Schema<IPatientDocument>(
       type:     String,
       required: [true, "Address is required"],
       trim:     true,
+    },
+    email: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      maxlength: 254,
+    },
+    emergencyContactName: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+    },
+    emergencyContactPhone: {
+      type: String,
+      trim: true,
+      maxlength: 32,
+    },
+    emergencyContactRelationship: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+    },
+    status: {
+      type: String,
+      enum: ["Active", "Inactive"] satisfies PatientStatus[],
+      default: "Active",
+      required: true,
     },
   },
   {

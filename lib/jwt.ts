@@ -54,8 +54,9 @@
  */
 
 import { SignJWT, jwtVerify } from "jose";
-import { JwtPayload } from "@/types";
+import { JwtPayload, UserRole } from "@/types";
 import { AUTH_COOKIE_NAME } from "@/utils/constants";
+import { z } from "zod";
 
 // ─── Environment Guard ────────────────────────────────────────────────────────
 
@@ -124,8 +125,26 @@ export type TokenVerificationResult =
  */
 export async function verifyToken(token: string): Promise<TokenVerificationResult> {
   try {
-    const { payload } = await jwtVerify(token, JWT_SECRET);
-    return { valid: true, payload: payload as unknown as JwtPayload };
+    const { payload } = await jwtVerify(token, JWT_SECRET, {
+      algorithms: ["HS256"],
+    });
+
+    const { userId, email, role } = payload;
+    if (
+      typeof userId !== "string" ||
+      !/^[a-f\d]{24}$/i.test(userId) ||
+      typeof email !== "string" ||
+      !z.string().email().safeParse(email).success ||
+      typeof role !== "string" ||
+      !Object.values(UserRole).includes(role as UserRole)
+    ) {
+      return { valid: false, payload: null };
+    }
+
+    return {
+      valid: true,
+      payload: { userId, email, role: role as UserRole },
+    };
   } catch {
     // Covers: expired tokens, bad signatures, malformed strings
     return { valid: false, payload: null };

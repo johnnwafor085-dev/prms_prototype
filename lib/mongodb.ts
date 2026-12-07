@@ -32,7 +32,6 @@ if (!MONGODB_URI) {
  * property on `global`.
  */
 declare global {
-  // eslint-disable-next-line no-var
   var mongooseCache: MongooseCache | undefined;
 }
 

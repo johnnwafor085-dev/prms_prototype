@@ -24,6 +24,10 @@ interface FormValues {
   gender: Gender | "";
   phoneNumber: string;
   address: string;
+  email: string;
+  emergencyContactName: string;
+  emergencyContactPhone: string;
+  emergencyContactRelationship: string;
 }
 
 type FormErrors = Partial<Record<keyof FormValues, string>>;
@@ -35,6 +39,10 @@ const INITIAL_VALUES: FormValues = {
   gender: "",
   phoneNumber: "",
   address: "",
+  email: "",
+  emergencyContactName: "",
+  emergencyContactPhone: "",
+  emergencyContactRelationship: "",
 };
 
 const GENDER_OPTIONS = [
@@ -282,6 +290,49 @@ export default function PatientRegistrationForm() {
           value={values.address}
           onChange={handleChange}
           error={errors.address}
+          disabled={isLoading}
+        />
+      </fieldset>
+
+      <fieldset className="space-y-5">
+        <legend className="w-full border-b border-slate-200 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+          Additional Contact Information (Optional)
+        </legend>
+        <Input
+          label="Email address"
+          name="email"
+          type="email"
+          autoComplete="email"
+          value={values.email}
+          onChange={handleChange}
+          error={errors.email}
+          disabled={isLoading}
+        />
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <Input
+            label="Emergency contact name"
+            name="emergencyContactName"
+            value={values.emergencyContactName}
+            onChange={handleChange}
+            error={errors.emergencyContactName}
+            disabled={isLoading}
+          />
+          <Input
+            label="Emergency contact phone"
+            name="emergencyContactPhone"
+            type="tel"
+            value={values.emergencyContactPhone}
+            onChange={handleChange}
+            error={errors.emergencyContactPhone}
+            disabled={isLoading}
+          />
+        </div>
+        <Input
+          label="Emergency contact relationship"
+          name="emergencyContactRelationship"
+          value={values.emergencyContactRelationship}
+          onChange={handleChange}
+          error={errors.emergencyContactRelationship}
           disabled={isLoading}
         />
       </fieldset>

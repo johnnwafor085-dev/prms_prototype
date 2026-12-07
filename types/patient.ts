@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 /**
  * types/patient.ts
  *
@@ -37,6 +39,45 @@
  * in the service layer — reducing CC there by one decision point.
  */
 export type Gender = "Male" | "Female" | "Other";
+export type PatientStatus = "Active" | "Inactive";
+
+export const GENDER_VALUES = ["Male", "Female", "Other"] as const;
+export const PATIENT_STATUS_VALUES = ["Active", "Inactive"] as const;
+
+const optionalContactText = z.string().trim().max(100).optional();
+const optionalPhoneNumber = z.string().trim().max(32).optional();
+const optionalEmail = z.string().trim().max(254).refine(
+  (value) => value === "" || z.string().email().safeParse(value).success,
+  "Enter a valid email address."
+).optional();
+
+const dateOfBirthSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(
+  (value) => {
+    const date = new Date(`${value}T00:00:00.000Z`);
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  },
+  "A valid date of birth is required."
+);
+
+export const PatientRegistrationSchema = z.object({
+  firstName: z.string().trim().min(1, "First name is required.").max(100),
+  lastName: z.string().trim().min(1, "Last name is required.").max(100),
+  dateOfBirth: dateOfBirthSchema,
+  gender: z.enum(GENDER_VALUES),
+  phoneNumber: z.string().trim().min(1, "Phone number is required.").max(32),
+  address: z.string().trim().min(1, "Address is required.").max(500),
+  email: optionalEmail,
+  emergencyContactName: optionalContactText,
+  emergencyContactPhone: optionalPhoneNumber,
+  emergencyContactRelationship: optionalContactText,
+}).strict();
+
+export const PatientUpdateSchema = PatientRegistrationSchema
+  .partial()
+  .extend({
+    status: z.enum(PATIENT_STATUS_VALUES).optional(),
+  })
+  .strict();
 
 // ─── Patient Document Shape ───────────────────────────────────────────────────
 
@@ -56,6 +97,11 @@ export interface IPatient {
   gender:       Gender;
   phoneNumber:  string;
   address:      string;
+  email?:       string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  emergencyContactRelationship?: string;
+  status?:      PatientStatus;
   createdAt?:   Date;
   updatedAt?:   Date;
 }
@@ -73,14 +119,8 @@ export interface IPatient {
  * This is the type the Stage 4 registration form will conform to,
  * and the type the Stage 5 API route will accept as its request body.
  */
-export interface PatientRegistrationInput {
-  firstName:   string;
-  lastName:    string;
-  dateOfBirth: string;   // ISO date string from form input — converted to Date in the service layer
-  gender:      Gender;
-  phoneNumber: string;
-  address:     string;
-}
+export type PatientRegistrationInput = z.infer<typeof PatientRegistrationSchema>;
+export type PatientUpdateInput = z.infer<typeof PatientUpdateSchema>;
 
 /**
  * PersistedPatient
@@ -116,3 +156,4 @@ export type PersistedPatient = Required<Pick<IPatient, "_id" | "createdAt" | "up
  * the codebase so both forms share the same error-handling shape.
  */
 export type PatientRegistrationErrors = Partial<Record<keyof PatientRegistrationInput, string>>;
+export type PatientUpdateErrors = Partial<Record<keyof PatientUpdateInput, string>>;

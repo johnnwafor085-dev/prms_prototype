@@ -53,10 +53,11 @@
  *     (no result.success branch — none exists to check)
  */
 
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getPatientReport } from "@/services/patientSearchService";
 import { successResponse, errorResponse } from "@/utils/apiResponse";
 import { PatientReportResponse } from "@/types/patientReport";
+import { authorizePatientRequest, PATIENT_READ_ROLES } from "@/lib/patientAuthorization";
 
 // ─── GET Handler ──────────────────────────────────────────────────────────────
 
@@ -67,7 +68,10 @@ import { PatientReportResponse } from "@/types/patientReport";
  *
  * CC = 2
  */
-export async function GET(): Promise<NextResponse> {
+export async function GET(request: NextRequest): Promise<NextResponse> {
+  const authorizationError = await authorizePatientRequest(request, PATIENT_READ_ROLES);
+  if (authorizationError) return authorizationError;
+
   try {
     const report = await getPatientReport();
 

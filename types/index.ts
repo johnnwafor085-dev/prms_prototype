@@ -51,21 +51,12 @@ export interface JwtPayload {
 
 // ─── Patient ──────────────────────────────────────────────────────────────────
 
-export type Gender = "Male" | "Female" | "Other";
-
-/** Patient document as stored in MongoDB. */
-export interface IPatient {
-  _id?:        string;
-  patientId:   string;
-  firstName:   string;
-  lastName:    string;
-  dateOfBirth: Date;
-  gender:      Gender;
-  phoneNumber: string;
-  address:     string;
-  createdAt?:  Date;
-  updatedAt?:  Date;
-}
+export type {
+  Gender,
+  IPatient,
+  PatientRegistrationInput,
+  PatientStatus,
+} from "@/types/patient";
 
 // ─── API ──────────────────────────────────────────────────────────────────────
 

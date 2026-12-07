@@ -47,13 +47,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { searchPatients }            from "@/services/patientSearchService";
 import { successResponse, errorResponse } from "@/utils/apiResponse";
-import { PatientSearchResult }       from "@/types/patientSearch";
-
-// ─── Response Type ────────────────────────────────────────────────────────────
-
-interface PatientSearchResponseData {
-  results: PatientSearchResult[];
-}
+import { PatientSearchSchema } from "@/types/patientSearch";
+import { authorizePatientRequest, PATIENT_READ_ROLES } from "@/lib/patientAuthorization";
 
 // ─── GET Handler ──────────────────────────────────────────────────────────────
 
@@ -65,29 +60,53 @@ interface PatientSearchResponseData {
  * CC = 2
  */
 export async function GET(request: NextRequest): Promise<NextResponse> {
+  const authorizationError = await authorizePatientRequest(request, PATIENT_READ_ROLES);
+  if (authorizationError) return authorizationError;
+
   try {
     // ── Parse Query Parameter ─────────────────────────────────────────────────
 
-    const query = request.nextUrl.searchParams.get("query") ?? undefined;
+    const params = request.nextUrl.searchParams;
+    const rawPage = params.get("page");
+    const rawPageSize = params.get("pageSize");
+    const parsedRequest = PatientSearchSchema.safeParse({
+      query: params.get("query") ?? undefined,
+      patientId: params.get("patientId") ?? undefined,
+      firstName: params.get("firstName") ?? undefined,
+      lastName: params.get("lastName") ?? undefined,
+      phoneNumber: params.get("phoneNumber") ?? undefined,
+      email: params.get("email") ?? undefined,
+      status: params.get("status") ?? undefined,
+      page: rawPage === null ? undefined : Number(rawPage),
+      pageSize: rawPageSize === null ? undefined : Number(rawPageSize),
+      sortBy: params.get("sortBy") ?? undefined,
+      sortOrder: params.get("sortOrder") ?? undefined,
+    });
+    if (!parsedRequest.success) {
+      return errorResponse("Invalid patient search parameters.", 400);
+    }
 
     // ── Delegate to Service Layer ─────────────────────────────────────────────
 
     // searchPatients() owns all matching logic. This handler does
     // not know HOW search works, only what to do with the result.
-    const results = await searchPatients({ query });
+    const results = await searchPatients(parsedRequest.data);
 
     // ── Respond ────────────────────────────────────────────────────────────────
 
     // No result.success branch needed — searchPatients() always
     // returns an array (possibly empty). An empty array is a
     // complete, valid answer, not a failure.
-    return successResponse<PatientSearchResponseData>(
+    return successResponse(
       "Search completed.",
-      { results },
+      results,
       200
     );
 
   } catch (error) {
+    if (error instanceof Error && error.name === "PatientSearchValidationError") {
+      return errorResponse(error.message, 400);
+    }
     console.error("[GET /api/patients/search]", error);
     return errorResponse("An unexpected error occurred. Please try again.", 500);
   }

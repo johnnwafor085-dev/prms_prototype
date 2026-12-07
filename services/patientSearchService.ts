@@ -79,7 +79,10 @@ import PatientModel           from "@/models/Patient";
 import { IPatient }           from "@/types/patient";
 import {
   PatientSearchRequest,
+  PatientSearchResponse,
   PatientSearchResult,
+  PatientSearchSchema,
+  ParsedPatientSearchRequest,
 } from "@/types/patientSearch";
 import { PatientDetailResponse } from "@/types/patientDetail";
 import { PersistedPatient } from "@/types/patient";
@@ -117,26 +120,41 @@ export type PatientDetailResult =
  * @returns A Mongoose filter object, or an empty object if the
  *          query is empty/whitespace (matches all patients).
  */
-function buildSearchFilter(query: string | undefined): Record<string, unknown> {
-  const trimmed = query?.trim();
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
-  if (!trimmed) {
-    return {};
+export function buildPatientSearchFilter(
+  request: ParsedPatientSearchRequest
+): Record<string, unknown> {
+  const filters: Record<string, unknown>[] = [];
+  const query = request.query;
+
+  if (query) {
+    const pattern = new RegExp(escapeRegex(query), "i");
+    filters.push({
+      $or: [
+        { patientId: pattern },
+        { firstName: pattern },
+        { lastName: pattern },
+        { phoneNumber: pattern },
+        { email: pattern },
+      ],
+    });
   }
 
-  // Case-insensitive partial match against any of the three fields.
-  // $options: "i" makes the regex case-insensitive; no anchors are
-  // used, so "doe" matches "Doe", "Doering", and "Adoe" alike —
-  // a deliberate choice for a forgiving, real-world search box.
-  const pattern = new RegExp(trimmed, "i");
+  for (const field of ["patientId", "firstName", "lastName", "phoneNumber", "email"] as const) {
+    const value = request[field];
+    if (value) filters.push({ [field]: new RegExp(escapeRegex(value), "i") });
+  }
 
-  return {
-    $or: [
-      { patientId: pattern },
-      { firstName: pattern },
-      { lastName:  pattern },
-    ],
-  };
+  if (request.status === "Active") {
+    filters.push({ $or: [{ status: "Active" }, { status: { $exists: false } }] });
+  } else if (request.status) {
+    filters.push({ status: request.status });
+  }
+  if (filters.length === 0) return {};
+  return filters.length === 1 ? filters[0] : { $and: filters };
 }
 
 // ─── DTO Mapping ──────────────────────────────────────────────────────────────
@@ -162,6 +180,7 @@ function mapToSearchResult(doc: IPatient): PatientSearchResult {
     firstName: doc.firstName,
     lastName:  doc.lastName,
     gender:    doc.gender,
+    status: doc.status ?? "Active",
   };
 }
 
@@ -179,7 +198,6 @@ function mapToSearchResult(doc: IPatient): PatientSearchResult {
  */
 export function mapToDetailResponse(doc: PersistedPatient): PatientDetailResponse {
   return {
-    _id:         doc._id,
     patientId:   doc.patientId,
     firstName:   doc.firstName,
     lastName:    doc.lastName,
@@ -187,6 +205,11 @@ export function mapToDetailResponse(doc: PersistedPatient): PatientDetailRespons
     gender:      doc.gender,
     phoneNumber: doc.phoneNumber,
     address:     doc.address,
+    email: doc.email,
+    emergencyContactName: doc.emergencyContactName,
+    emergencyContactPhone: doc.emergencyContactPhone,
+    emergencyContactRelationship: doc.emergencyContactRelationship,
+    status: doc.status ?? "Active",
     createdAt:   doc.createdAt,
     updatedAt:   doc.updatedAt,
   };
@@ -220,18 +243,39 @@ export function mapToDetailResponse(doc: PersistedPatient): PatientDetailRespons
  */
 export async function searchPatients(
   request: PatientSearchRequest
-): Promise<PatientSearchResult[]> {
-  const filter = buildSearchFilter(request.query);
-
-  if (Object.keys(filter).length === 0) {
-    return [];
+): Promise<PatientSearchResponse> {
+  const parsed = PatientSearchSchema.safeParse(request);
+  if (!parsed.success) {
+    throw new PatientSearchValidationError();
   }
+  const options = parsed.data;
+  const filter = buildPatientSearchFilter(options);
 
   await connectToDatabase();
 
-  const documents = await PatientModel.find(filter).lean<IPatient[]>();
+  const [documents, total] = await Promise.all([
+    PatientModel.find(filter)
+      .sort({ [options.sortBy]: options.sortOrder === "asc" ? 1 : -1, patientId: 1 })
+      .skip((options.page - 1) * options.pageSize)
+      .limit(options.pageSize)
+      .lean<IPatient[]>(),
+    PatientModel.countDocuments(filter),
+  ]);
 
-  return documents.map(mapToSearchResult);
+  return {
+    results: documents.map(mapToSearchResult),
+    total,
+    page: options.page,
+    pageSize: options.pageSize,
+    totalPages: Math.ceil(total / options.pageSize),
+  };
+}
+
+export class PatientSearchValidationError extends Error {
+  constructor() {
+    super("Invalid patient search parameters.");
+    this.name = "PatientSearchValidationError";
+  }
 }
 
 

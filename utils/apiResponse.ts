@@ -41,6 +41,10 @@ export function errorResponse(
   return NextResponse.json({ success: false, message, errors }, { status });
 }
 
+export function isMalformedJsonError(error: unknown): boolean {
+  return error instanceof SyntaxError;
+}
+
 /**
  * toApiFieldErrors
  *

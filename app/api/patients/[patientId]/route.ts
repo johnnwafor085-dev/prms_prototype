@@ -65,10 +65,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPatientById }              from "@/services/patientSearchService";
 import { updatePatient, deletePatient } from "@/services/patientService";
-import { successResponse, errorResponse, toApiFieldErrors } from "@/utils/apiResponse";
+import { successResponse, errorResponse, toApiFieldErrors, isMalformedJsonError } from "@/utils/apiResponse";
 import { PatientDetailResponse }       from "@/types/patientDetail";
-import { PatientUpdateInput, PatientUpdateFailureReason } from "@/types/patientUpdate";
+import { PatientUpdateFailureReason } from "@/types/patientUpdate";
+import { PatientUpdateSchema } from "@/types/patient";
 import { PatientDeleteFailureReason }  from "@/types/patientDelete";
+import {
+  authenticatePatientRequest,
+  authorizePatientRequest,
+  isPatientRoleAllowed,
+  isPatientUpdateAuthorized,
+  PATIENT_READ_ROLES,
+  PATIENT_DEMOGRAPHIC_UPDATE_ROLES,
+  PATIENT_STATUS_UPDATE_ROLES,
+  PATIENT_DELETE_ROLES,
+} from "@/lib/patientAuthorization";
 
 // ─── Route Params Type ────────────────────────────────────────────────────────
 
@@ -98,6 +109,7 @@ interface PatientDeleteResponseData {
  */
 const UPDATE_REASON_TO_STATUS: Record<PatientUpdateFailureReason, number> = {
   VALIDATION:    400,
+  FORBIDDEN:     403,
   NOT_FOUND:     404,
   SERVER_ERROR:  500,
 };
@@ -125,6 +137,12 @@ export async function GET(
   request: NextRequest,
   { params }: RouteParams
 ): Promise<NextResponse> {
+  const authentication = await authenticatePatientRequest(request);
+  if (!authentication.authorized) return authentication.response;
+  if (!isPatientRoleAllowed(authentication.role, PATIENT_READ_ROLES)) {
+    return errorResponse("You are not authorized to perform this operation.", 403);
+  }
+
   try {
     const { patientId } = await params;
 
@@ -167,14 +185,37 @@ export async function PUT(
   request: NextRequest,
   { params }: RouteParams
 ): Promise<NextResponse> {
+  const authentication = await authenticatePatientRequest(request);
+  if (!authentication.authorized) return authentication.response;
+
   try {
     const { patientId } = await params;
-    const body = (await request.json()) as PatientUpdateInput;
+    const body: unknown = await request.json();
+    if (!isPatientUpdateAuthorized(authentication.role, body)) {
+      return errorResponse("You are not authorized to update one or more submitted fields.", 403);
+    }
+
+    const allowedRoles = body && typeof body === "object" && "status" in body
+      ? PATIENT_STATUS_UPDATE_ROLES
+      : PATIENT_DEMOGRAPHIC_UPDATE_ROLES;
+    if (!isPatientRoleAllowed(authentication.role, allowedRoles)) {
+      return errorResponse("You are not authorized to perform this operation.", 403);
+    }
+
+    const parsedBody = PatientUpdateSchema.safeParse(body);
+    if (!parsedBody.success) {
+      const fieldErrors = Object.fromEntries(
+        parsedBody.error.issues
+          .filter((issue) => typeof issue.path[0] === "string")
+          .map((issue) => [issue.path[0], [issue.message]])
+      );
+      return errorResponse("Please correct the highlighted fields.", 400, fieldErrors);
+    }
 
     // updatePatient() owns ALL validation and business rules. This
     // handler does not inspect individual fields — only the overall
     // success/failure outcome and, on failure, the `reason` discriminant.
-    const result = await updatePatient(patientId, body);
+    const result = await updatePatient(patientId, parsedBody.data, authentication.role);
 
     if (!result.success) {
       const status = UPDATE_REASON_TO_STATUS[result.reason];
@@ -189,6 +230,9 @@ export async function PUT(
     );
 
   } catch (error) {
+    if (isMalformedJsonError(error)) {
+      return errorResponse("Request body must be valid JSON.", 400);
+    }
     console.error("[PUT /api/patients/[patientId]]", error);
     return errorResponse("An unexpected error occurred. Please try again.", 500);
   }
@@ -212,6 +256,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: RouteParams
 ): Promise<NextResponse> {
+  const authorizationError = await authorizePatientRequest(request, PATIENT_DELETE_ROLES);
+  if (authorizationError) return authorizationError;
+
   try {
     const { patientId } = await params;
 

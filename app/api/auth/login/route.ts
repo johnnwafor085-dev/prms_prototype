@@ -44,7 +44,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { login }                     from "@/services/authService";
-import { successResponse, errorResponse } from "@/utils/apiResponse";
+import { successResponse, errorResponse, isMalformedJsonError } from "@/utils/apiResponse";
 import { AUTH_COOKIE_NAME }          from "@/utils/constants";
 import { PublicUser }                from "@/types";
 
@@ -58,7 +58,7 @@ import { PublicUser }                from "@/types";
 const COOKIE_CONFIG = {
   httpOnly: true,     // Inaccessible to client-side JavaScript — prevents XSS theft
   secure:   process.env.NODE_ENV === "production", // HTTPS only in production
-  sameSite: "lax",   // Protects against CSRF while allowing normal navigation
+  sameSite: "lax",   // Mitigates some cross-site requests; no explicit CSRF token is used
   maxAge:   8 * 60 * 60, // 8 hours in seconds — matches JWT expiry in lib/jwt.ts
   path:     "/",         // Cookie is sent with every request to this domain
 } as const;
@@ -116,6 +116,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return response;
 
   } catch (error) {
+    if (isMalformedJsonError(error)) {
+      return errorResponse("Request body must be valid JSON.", 400);
+    }
     // ── Unexpected Errors ─────────────────────────────────────────────────────
 
     // Catches: malformed JSON, database connection failures,

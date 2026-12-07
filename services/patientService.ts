@@ -52,18 +52,24 @@
  *   validation logic with five required fields.
  */
 
-import { connectToDatabase }   from "@/lib/mongodb";
-import { generatePatientId }   from "@/utils/generatePatientId";
-import PatientModel            from "@/models/Patient";
+import { connectToDatabase } from "@/lib/mongodb";
+import { generatePatientId } from "@/utils/generatePatientId";
+import PatientModel from "@/models/Patient";
 import {
   IPatient,
+  PatientRegistrationSchema,
+  PatientUpdateSchema,
   PatientRegistrationInput,
   PatientRegistrationErrors,
+  PatientStatus,
 } from "@/types/patient";
 import { PatientUpdateInput, PatientUpdateErrors, PatientUpdateResult } from "@/types/patientUpdate";
 import { PatientDeleteResult } from "@/types/patientDelete";
 import { mapToDetailResponse } from "@/services/patientSearchService";
 import { PersistedPatient } from "@/types/patient";
+import { isAllowedPatientStatusTransition } from "@/utils/patientStatus";
+import { UserRole } from "@/types";
+import { isPatientUpdateAuthorized } from "@/lib/patientAuthorization";
 // ─── Result Types ─────────────────────────────────────────────────────────────
 
 /**
@@ -75,7 +81,7 @@ import { PersistedPatient } from "@/types/patient";
  * messages rather than a single generic error.
  */
 export type PatientRegistrationResult =
-  | { success: true;  patient: IPatient }
+  | { success: true; patient: Omit<IPatient, "_id"> }
   | { success: false; message: string; fieldErrors?: PatientRegistrationErrors };
 
 // ─── Validation ───────────────────────────────────────────────────────────────
@@ -107,28 +113,14 @@ export function validateRegistrationInput(
   input: PatientRegistrationInput
 ): PatientRegistrationErrors {
   const errors: PatientRegistrationErrors = {};
+  const parsed = PatientRegistrationSchema.safeParse(input);
+  if (parsed.success) return errors;
 
-  if (!input.firstName?.trim()) {
-    errors.firstName = "First name is required.";
-  }
-
-  if (!input.lastName?.trim()) {
-    errors.lastName = "Last name is required.";
-  }
-
-  // Validates both presence AND that the string parses to a real date.
-  // isNaN(new Date(...).getTime()) is the standard check for an
-  // invalid Date object in JavaScript/TypeScript.
-  if (!input.dateOfBirth || isNaN(new Date(input.dateOfBirth).getTime())) {
-    errors.dateOfBirth = "A valid date of birth is required.";
-  }
-
-  if (!input.phoneNumber?.trim()) {
-    errors.phoneNumber = "Phone number is required.";
-  }
-
-  if (!input.address?.trim()) {
-    errors.address = "Address is required.";
+  for (const issue of parsed.error.issues) {
+    const field = issue.path[0];
+    if (typeof field === "string" && field in PatientRegistrationSchema.shape) {
+      errors[field as keyof PatientRegistrationInput] ??= issue.message;
+    }
   }
 
   return errors;
@@ -194,6 +186,7 @@ export async function registerPatient(
       fieldErrors,
     };
   }
+  const validInput = PatientRegistrationSchema.parse(input);
 
   await connectToDatabase();
 
@@ -202,15 +195,30 @@ export async function registerPatient(
   // The loop itself is bounded and the database unique index on
   // patientId is the ultimate source of truth — this is a courtesy
   // retry to avoid surfacing a raw database error to the user.
-  let patientId = generatePatientId();
-  let attempts  = 0;
+  let patientId: string | null = null;
 
-  while (attempts < MAX_ID_GENERATION_ATTEMPTS) {
-    const existing = await PatientModel.findOne({ patientId }).lean();
-    if (!existing) break;
+  for (
+    let attempt = 0;
+    attempt < MAX_ID_GENERATION_ATTEMPTS;
+    attempt++
+  ) {
+    const candidate = generatePatientId();
 
-    patientId = generatePatientId();
-    attempts += 1;
+    const existing = await PatientModel.findOne({
+      patientId: candidate,
+    }).lean();
+
+    if (!existing) {
+      patientId = candidate;
+      break;
+    }
+  }
+
+  if (!patientId) {
+    return {
+      success: false,
+      message: "Unable to generate a unique patient ID. Please try again.",
+    };
   }
 
   // ── Persist the Patient Record ───────────────────────────────────────────
@@ -220,25 +228,34 @@ export async function registerPatient(
   try {
     const created = await PatientModel.create({
       patientId,
-      firstName:   input.firstName.trim(),
-      lastName:    input.lastName.trim(),
-      dateOfBirth: new Date(input.dateOfBirth),
-      gender:      input.gender,
-      phoneNumber: input.phoneNumber.trim(),
-      address:     input.address.trim(),
+      firstName: validInput.firstName,
+      lastName: validInput.lastName,
+      dateOfBirth: new Date(validInput.dateOfBirth),
+      gender: validInput.gender,
+      phoneNumber: validInput.phoneNumber,
+      address: validInput.address,
+      email: validInput.email || undefined,
+      emergencyContactName: validInput.emergencyContactName || undefined,
+      emergencyContactPhone: validInput.emergencyContactPhone || undefined,
+      emergencyContactRelationship: validInput.emergencyContactRelationship || undefined,
+      status: "Active",
     });
 
-    const patient: IPatient = {
-      _id:         created._id.toString(),
-      patientId:   created.patientId,
-      firstName:   created.firstName,
-      lastName:    created.lastName,
+    const patient: Omit<IPatient, "_id"> = {
+      patientId: created.patientId,
+      firstName: created.firstName,
+      lastName: created.lastName,
       dateOfBirth: created.dateOfBirth,
-      gender:      created.gender,
+      gender: created.gender,
       phoneNumber: created.phoneNumber,
-      address:     created.address,
-      createdAt:   created.createdAt,
-      updatedAt:   created.updatedAt,
+      address: created.address,
+      email: created.email,
+      emergencyContactName: created.emergencyContactName,
+      emergencyContactPhone: created.emergencyContactPhone,
+      emergencyContactRelationship: created.emergencyContactRelationship,
+      status: created.status ?? "Active",
+      createdAt: created.createdAt,
+      updatedAt: created.updatedAt,
     };
 
     return { success: true, patient };
@@ -424,63 +441,17 @@ export async function registerPatient(
  * No validation rule changed — only the control-flow shape.
  */
 
-interface FieldValidator {
-  field: keyof PatientUpdateInput;
-  isInvalid: (value: unknown) => boolean;
-  message: string;
-}
-
-/**
- * UPDATE_FIELD_VALIDATORS
- *
- * Declarative list of per-field validation rules. Adding a new
- * editable field in a future sprint means adding one entry here,
- * not one new if-block — this is the structural fix, not merely a
- * CC reduction.
- */
-const UPDATE_FIELD_VALIDATORS: FieldValidator[] = [
-  {
-    field: "firstName",
-    isInvalid: (v) => !(v as string).trim(),
-    message: "First name cannot be empty.",
-  },
-  {
-    field: "lastName",
-    isInvalid: (v) => !(v as string).trim(),
-    message: "Last name cannot be empty.",
-  },
-  {
-    field: "dateOfBirth",
-    isInvalid: (v) => !v || isNaN(new Date(v as string).getTime()),
-    message: "A valid date of birth is required.",
-  },
-  {
-    field: "gender",
-    isInvalid: (v) => !v,
-    message: "Gender cannot be empty.",
-  },
-  {
-    field: "phoneNumber",
-    isInvalid: (v) => !(v as string).trim(),
-    message: "Phone number cannot be empty.",
-  },
-  {
-    field: "address",
-    isInvalid: (v) => !(v as string).trim(),
-    message: "Address cannot be empty.",
-  },
-];
-
 export function validateUpdateInput(
   input: PatientUpdateInput
 ): PatientUpdateErrors {
   const errors: PatientUpdateErrors = {};
+  const parsed = PatientUpdateSchema.safeParse(input);
+  if (parsed.success) return errors;
 
-  for (const validator of UPDATE_FIELD_VALIDATORS) {
-    const value = input[validator.field];
-
-    if (value !== undefined && validator.isInvalid(value)) {
-      errors[validator.field] = validator.message;
+  for (const issue of parsed.error.issues) {
+    const field = issue.path[0];
+    if (typeof field === "string" && field in PatientUpdateSchema.shape) {
+      errors[field as keyof PatientUpdateInput] ??= issue.message;
     }
   }
 
@@ -599,12 +570,17 @@ interface FieldTransform {
  * UPDATE_FIELD_VALIDATORS above in structure and intent.
  */
 const UPDATE_FIELD_TRANSFORMS: FieldTransform[] = [
-  { field: "firstName",   transform: (v) => (v as string).trim() },
-  { field: "lastName",    transform: (v) => (v as string).trim() },
+  { field: "firstName", transform: (v) => (v as string).trim() },
+  { field: "lastName", transform: (v) => (v as string).trim() },
   { field: "dateOfBirth", transform: (v) => new Date(v as string) },
-  { field: "gender",      transform: (v) => v },
+  { field: "gender", transform: (v) => v },
   { field: "phoneNumber", transform: (v) => (v as string).trim() },
-  { field: "address",     transform: (v) => (v as string).trim() },
+  { field: "address", transform: (v) => (v as string).trim() },
+  { field: "email", transform: (v) => (v as string).trim().toLowerCase() || undefined },
+  { field: "emergencyContactName", transform: (v) => (v as string).trim() },
+  { field: "emergencyContactPhone", transform: (v) => (v as string).trim() },
+  { field: "emergencyContactRelationship", transform: (v) => (v as string).trim() },
+  { field: "status", transform: (v) => v },
 ];
 
 /**
@@ -637,19 +613,29 @@ function buildUpdatePayload(input: PatientUpdateInput): Record<string, unknown> 
 
 export async function updatePatient(
   patientId: string,
-  input: PatientUpdateInput
+  input: PatientUpdateInput,
+  role: UserRole
 ): Promise<PatientUpdateResult> {
+
+  if (!isPatientUpdateAuthorized(role, input)) {
+    return {
+      success: false,
+      reason: "FORBIDDEN",
+      message: "You are not authorized to update one or more submitted fields.",
+    };
+  }
 
   if (Object.keys(input).length === 0) {
     return { success: false, reason: "VALIDATION", message: "No fields were provided to update." };
   }
 
   const fieldErrors = validateUpdateInput(input);
-  if (hasUpdateValidationErrors(fieldErrors)) {
+  const parsedInput = PatientUpdateSchema.safeParse(input);
+  if (!parsedInput.success || hasUpdateValidationErrors(fieldErrors)) {
     return {
       success: false,
       reason: "VALIDATION",
-      message: "Please correct the highlighted fields.",
+      message: "Please correct the highlighted fields and remove unsupported fields.",
       fieldErrors,
     };
   }
@@ -660,16 +646,52 @@ export async function updatePatient(
 
   await connectToDatabase();
 
-  const updates = buildUpdatePayload(input);
+  const validInput = parsedInput.data;
+  const updates = buildUpdatePayload(validInput);
 
   try {
+    let currentStatus: PatientStatus | undefined;
+    let statusWasMissing = false;
+    if (validInput.status !== undefined) {
+      const current = await PatientModel.findOne({ patientId: patientId.trim() })
+        .select("status")
+        .lean<{ status?: PatientStatus }>();
+      if (!current) {
+        return { success: false, reason: "NOT_FOUND", message: "Patient not found." };
+      }
+
+      currentStatus = current.status ?? "Active";
+      statusWasMissing = current.status === undefined;
+      if (!isAllowedPatientStatusTransition(currentStatus, validInput.status)) {
+        return {
+          success: false,
+          reason: "VALIDATION",
+          message: "Patient status must change between Active and Inactive.",
+          fieldErrors: { status: `Patient is already ${currentStatus}.` },
+        };
+      }
+    }
+
+    const filter: Record<string, unknown> = { patientId: patientId.trim() };
+    if (validInput.status !== undefined) {
+      filter.status = statusWasMissing ? { $exists: false } : currentStatus;
+    }
+
     const updated = await PatientModel.findOneAndUpdate(
-      { patientId: patientId.trim() },
+      filter,
       { $set: updates },
-      { new: true }
+      { new: true, runValidators: true }
     ).lean<PersistedPatient>();
 
     if (!updated) {
+      const exists = await PatientModel.exists({ patientId: patientId.trim() });
+      if (exists && validInput.status !== undefined) {
+        return {
+          success: false,
+          reason: "VALIDATION",
+          message: "Patient status changed during this update. Reload the record and try again.",
+        };
+      }
       return { success: false, reason: "NOT_FOUND", message: "Patient not found." };
     }
 

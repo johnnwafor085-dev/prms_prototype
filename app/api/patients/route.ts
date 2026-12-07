@@ -8,18 +8,32 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { registerPatient }           from "@/services/patientService";
-import { successResponse, errorResponse, toApiFieldErrors } from "@/utils/apiResponse";
-import { IPatient, PatientRegistrationInput } from "@/types/patient";
+import { successResponse, errorResponse, toApiFieldErrors, isMalformedJsonError } from "@/utils/apiResponse";
+import { IPatient } from "@/types/patient";
+import { authorizePatientRequest, PATIENT_CREATE_ROLES } from "@/lib/patientAuthorization";
+import { PatientRegistrationSchema } from "@/types/patient";
 
 interface PatientRegistrationResponseData {
-  patient: IPatient;
+  patient: Omit<IPatient, "_id">;
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  try {
-    const body = (await request.json()) as PatientRegistrationInput;
+  const authorizationError = await authorizePatientRequest(request, PATIENT_CREATE_ROLES);
+  if (authorizationError) return authorizationError;
 
-    const result = await registerPatient(body);
+  try {
+    const body: unknown = await request.json();
+    const parsedBody = PatientRegistrationSchema.safeParse(body);
+    if (!parsedBody.success) {
+      const fieldErrors = Object.fromEntries(
+        parsedBody.error.issues
+          .filter((issue) => typeof issue.path[0] === "string")
+          .map((issue) => [issue.path[0], [issue.message]])
+      );
+      return errorResponse("Please correct the highlighted fields.", 400, fieldErrors);
+    }
+
+    const result = await registerPatient(parsedBody.data);
 
     if (!result.success) {
       const fieldErrors = toApiFieldErrors(result.fieldErrors);
@@ -33,6 +47,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
 
   } catch (error) {
+    if (isMalformedJsonError(error)) {
+      return errorResponse("Request body must be valid JSON.", 400);
+    }
     console.error("[POST /api/patients]", error);
     return errorResponse("An unexpected error occurred. Please try again.", 500);
   }

@@ -62,36 +62,10 @@
  *   Pure type declarations — no executable logic.
  */
 
-import { Gender } from "@/types/patient";
+import type { PatientUpdateErrors } from "@/types/patient";
 import { PatientDetailResponse } from "@/types/patientDetail";
 
-// ─── Patient Update Input ──────────────────────────────────────────────────────
-
-/**
- * PatientUpdateInput
- *
- * Shape of the data submitted when updating an existing patient
- * record. All fields are optional, supporting partial updates.
- * patientId is intentionally NOT included — see design note above.
- */
-export interface PatientUpdateInput {
-  firstName?:   string;
-  lastName?:    string;
-  dateOfBirth?: string;   // ISO date string, consistent with PatientRegistrationInput
-  gender?:      Gender;
-  phoneNumber?: string;
-  address?:     string;
-}
-
-// ─── Patient Update Errors ─────────────────────────────────────────────────────
-
-/**
- * PatientUpdateErrors
- *
- * Field-level validation error map for the update operation.
- * Mirrors PatientRegistrationErrors (Sprint 1) in shape.
- */
-export type PatientUpdateErrors = Partial<Record<keyof PatientUpdateInput, string>>;
+export type { PatientUpdateErrors, PatientUpdateInput } from "@/types/patient";
 
 // ─── Patient Update Result ─────────────────────────────────────────────────────
 
@@ -103,7 +77,7 @@ export type PatientUpdateErrors = Partial<Record<keyof PatientUpdateInput, strin
  *   success: true  → carries the updated patient record
  *   success: false → carries a message, and optionally per-field errors
  */
-export type PatientUpdateFailureReason = "VALIDATION" | "NOT_FOUND" | "SERVER_ERROR";
+export type PatientUpdateFailureReason = "VALIDATION" | "FORBIDDEN" | "NOT_FOUND" | "SERVER_ERROR";
 
 export type PatientUpdateResult =
   | { success: true;  patient: PatientDetailResponse }

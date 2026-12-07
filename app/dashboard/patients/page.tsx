@@ -13,6 +13,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import SearchInput from "@/components/ui/SearchInput";
+import Input from "@/components/ui/Input";
+import Select from "@/components/ui/Select";
 import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
 import Alert from "@/components/ui/Alert";
@@ -29,6 +31,7 @@ import {
   TableRow,
 } from "@/components/ui/Table";
 import { PatientSearchResult } from "@/types/patientSearch";
+import Pagination from "@/components/ui/Pagination";
 
 const GENDER_BADGE_VARIANT: Record<string, "primary" | "teal" | "neutral"> = {
   Male: "primary",
@@ -59,18 +62,29 @@ export default function PatientSearchPage() {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string>("");
   const [hasSearched, setHasSearched] = useState<boolean>(false);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const pageSize = 20;
+  const [filters, setFilters] = useState({
+    firstName: "",
+    lastName: "",
+    phoneNumber: "",
+    email: "",
+    status: "",
+    sortBy: "lastName",
+    sortOrder: "asc",
+  });
 
-  async function handleSearch(
-    event: React.FormEvent<HTMLFormElement>
-  ): Promise<void> {
-    event.preventDefault();
+  async function loadResults(pageNumber: number): Promise<void> {
     setIsLoading(true);
     setError("");
 
     try {
-      const response = await fetch(
-        `/api/patients/search?query=${encodeURIComponent(query)}`
-      );
+      const params = new URLSearchParams({ query, page: String(pageNumber), pageSize: String(pageSize) });
+      for (const [key, value] of Object.entries(filters)) {
+        if (value) params.set(key, value);
+      }
+      const response = await fetch(`/api/patients/search?${params.toString()}`);
       const data = await response.json();
 
       if (!response.ok) {
@@ -80,6 +94,8 @@ export default function PatientSearchPage() {
       }
 
       setResults(data.data.results);
+      setTotal(data.data.total);
+      setPage(pageNumber);
       setHasSearched(true);
     } catch {
       setError(
@@ -91,9 +107,27 @@ export default function PatientSearchPage() {
     }
   }
 
+  async function handleSearch(
+    event: React.FormEvent<HTMLFormElement>
+  ): Promise<void> {
+    event.preventDefault();
+    await loadResults(1);
+  }
+
   function handleReset(): void {
     setQuery("");
     setResults([]);
+    setTotal(0);
+    setPage(1);
+    setFilters({
+      firstName: "",
+      lastName: "",
+      phoneNumber: "",
+      email: "",
+      status: "",
+      sortBy: "lastName",
+      sortOrder: "asc",
+    });
     setError("");
     setHasSearched(false);
   }
@@ -124,7 +158,7 @@ export default function PatientSearchPage() {
         <CardContent className="p-5">
           <form
             onSubmit={handleSearch}
-            className="flex flex-col gap-3 sm:flex-row sm:items-end"
+            className="flex flex-col gap-3"
             aria-label="Patient search form"
           >
             <div className="flex-1">
@@ -154,12 +188,21 @@ export default function PatientSearchPage() {
                 Reset
               </Button>
             </div>
+            <div className="grid w-full grid-cols-1 gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+              <Input label="First name" name="firstName" value={filters.firstName} onChange={(event) => setFilters({ ...filters, firstName: event.target.value })} />
+              <Input label="Last name" name="lastName" value={filters.lastName} onChange={(event) => setFilters({ ...filters, lastName: event.target.value })} />
+              <Input label="Phone number" name="phoneNumber" type="tel" value={filters.phoneNumber} onChange={(event) => setFilters({ ...filters, phoneNumber: event.target.value })} />
+              <Input label="Email address" name="email" type="email" value={filters.email} onChange={(event) => setFilters({ ...filters, email: event.target.value })} />
+              <Select label="Status" name="status" value={filters.status} onChange={(event) => setFilters({ ...filters, status: event.target.value })} placeholder="All statuses" options={[{ value: "Active", label: "Active" }, { value: "Inactive", label: "Inactive" }]} />
+              <Select label="Sort by" name="sortBy" value={filters.sortBy} onChange={(event) => setFilters({ ...filters, sortBy: event.target.value })} options={[{ value: "lastName", label: "Last name" }, { value: "firstName", label: "First name" }, { value: "patientId", label: "Patient ID" }, { value: "status", label: "Status" }]} />
+              <Select label="Sort order" name="sortOrder" value={filters.sortOrder} onChange={(event) => setFilters({ ...filters, sortOrder: event.target.value })} options={[{ value: "asc", label: "Ascending" }, { value: "desc", label: "Descending" }]} />
+            </div>
           </form>
         </CardContent>
       </Card>
 
       {/* Loading State */}
-      {viewState === "loading" && <TableSkeleton rows={4} columns={4} />}
+      {viewState === "loading" && <TableSkeleton rows={4} columns={5} />}
 
       {/* Error State */}
       {viewState === "error" && (
@@ -212,9 +255,9 @@ export default function PatientSearchPage() {
             <p className="text-sm text-slate-600">
               Found{" "}
               <span className="font-semibold text-slate-900">
-                {results.length}
+                {total}
               </span>{" "}
-              {results.length === 1 ? "patient" : "patients"}
+              {total === 1 ? "patient" : "patients"}
             </p>
           </div>
 
@@ -226,6 +269,7 @@ export default function PatientSearchPage() {
                   <TableHeaderCell>Patient ID</TableHeaderCell>
                   <TableHeaderCell>Patient Name</TableHeaderCell>
                   <TableHeaderCell>Gender</TableHeaderCell>
+                  <TableHeaderCell>Status</TableHeaderCell>
                   <TableHeaderCell className="text-right">
                     Actions
                   </TableHeaderCell>
@@ -247,6 +291,11 @@ export default function PatientSearchPage() {
                         }
                       >
                         {patient.gender}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={patient.status === "Inactive" ? "warning" : "success"} dot>
+                        {patient.status}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
@@ -288,6 +337,9 @@ export default function PatientSearchPage() {
                       >
                         {patient.gender}
                       </Badge>
+                      <Badge variant={patient.status === "Inactive" ? "warning" : "success"} dot>
+                        {patient.status}
+                      </Badge>
                     </div>
                   </div>
                   <Link
@@ -300,6 +352,12 @@ export default function PatientSearchPage() {
               </Card>
             ))}
           </div>
+          <Pagination
+            currentPage={page}
+            totalItems={total}
+            pageSize={pageSize}
+            onPageChange={loadResults}
+          />
         </div>
       )}
     </div>

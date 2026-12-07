@@ -15,7 +15,7 @@ import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
 import Button from "@/components/ui/Button";
 import Alert from "@/components/ui/Alert";
-import { Gender } from "@/types/patient";
+import { Gender, PatientStatus } from "@/types/patient";
 import { PatientDetailResponse } from "@/types/patientDetail";
 import { PatientUpdateInput } from "@/types/patientUpdate";
 
@@ -26,6 +26,11 @@ interface FormValues {
   gender: Gender | "";
   phoneNumber: string;
   address: string;
+  email: string;
+  emergencyContactName: string;
+  emergencyContactPhone: string;
+  emergencyContactRelationship: string;
+  status: PatientStatus;
 }
 
 type FormErrors = Partial<Record<keyof FormValues, string>>;
@@ -43,6 +48,11 @@ function toFormValues(patient: PatientDetailResponse): FormValues {
     gender: patient.gender,
     phoneNumber: patient.phoneNumber,
     address: patient.address,
+    email: patient.email ?? "",
+    emergencyContactName: patient.emergencyContactName ?? "",
+    emergencyContactPhone: patient.emergencyContactPhone ?? "",
+    emergencyContactRelationship: patient.emergencyContactRelationship ?? "",
+    status: patient.status ?? "Active",
   };
 }
 
@@ -50,6 +60,10 @@ const GENDER_OPTIONS = [
   { value: "Male", label: "Male" },
   { value: "Female", label: "Female" },
   { value: "Other", label: "Other" },
+];
+const STATUS_OPTIONS = [
+  { value: "Active", label: "Active" },
+  { value: "Inactive", label: "Inactive" },
 ];
 
 function validateForm(values: FormValues): FormErrors {
@@ -80,6 +94,11 @@ function buildChangedFields(
   if (current.gender !== original.gender) changes.gender = current.gender as Gender;
   if (current.phoneNumber !== original.phoneNumber) changes.phoneNumber = current.phoneNumber;
   if (current.address !== original.address) changes.address = current.address;
+  if (current.email !== original.email) changes.email = current.email;
+  if (current.emergencyContactName !== original.emergencyContactName) changes.emergencyContactName = current.emergencyContactName;
+  if (current.emergencyContactPhone !== original.emergencyContactPhone) changes.emergencyContactPhone = current.emergencyContactPhone;
+  if (current.emergencyContactRelationship !== original.emergencyContactRelationship) changes.emergencyContactRelationship = current.emergencyContactRelationship;
+  if (current.status !== original.status) changes.status = current.status;
 
   return changes;
 }
@@ -237,6 +256,57 @@ export default function PatientUpdateForm({
           value={values.address}
           onChange={handleChange}
           error={errors.address}
+          disabled={isLoading}
+        />
+      </fieldset>
+
+      <fieldset className="space-y-5">
+        <legend className="w-full border-b border-slate-200 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
+          Additional Contact Information
+        </legend>
+        <Input
+          label="Email address"
+          name="email"
+          type="email"
+          value={values.email}
+          onChange={handleChange}
+          error={errors.email}
+          disabled={isLoading}
+        />
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <Input
+            label="Emergency contact name"
+            name="emergencyContactName"
+            value={values.emergencyContactName}
+            onChange={handleChange}
+            error={errors.emergencyContactName}
+            disabled={isLoading}
+          />
+          <Input
+            label="Emergency contact phone"
+            name="emergencyContactPhone"
+            type="tel"
+            value={values.emergencyContactPhone}
+            onChange={handleChange}
+            error={errors.emergencyContactPhone}
+            disabled={isLoading}
+          />
+        </div>
+        <Input
+          label="Emergency contact relationship"
+          name="emergencyContactRelationship"
+          value={values.emergencyContactRelationship}
+          onChange={handleChange}
+          error={errors.emergencyContactRelationship}
+          disabled={isLoading}
+        />
+        <Select
+          label="Patient status"
+          name="status"
+          options={STATUS_OPTIONS}
+          value={values.status}
+          onChange={handleChange}
+          error={errors.status}
           disabled={isLoading}
         />
       </fieldset>

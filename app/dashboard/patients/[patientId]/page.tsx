@@ -187,6 +187,9 @@ export default function PatientDetailPage() {
                     >
                       {patient.gender}
                     </Badge>
+                    <Badge variant={patient.status === "Inactive" ? "warning" : "success"} dot>
+                      {patient.status ?? "Active"}
+                    </Badge>
                   </div>
                   <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-slate-500">
                     <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 font-mono font-medium text-slate-700">
@@ -273,6 +276,46 @@ export default function PatientDetailPage() {
                   </p>
                   <p className="mt-1 text-sm leading-relaxed text-slate-900">
                     {patient.address}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                    Email Address
+                  </p>
+                  <p className="mt-1 break-words text-sm text-slate-900">
+                    {patient.email || "Not provided"}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Emergency Contact</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-5">
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                    Name
+                  </p>
+                  <p className="mt-1 text-sm text-slate-900">
+                    {patient.emergencyContactName || "Not provided"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                    Phone Number
+                  </p>
+                  <p className="mt-1 text-sm text-slate-900">
+                    {patient.emergencyContactPhone || "Not provided"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                    Relationship
+                  </p>
+                  <p className="mt-1 text-sm text-slate-900">
+                    {patient.emergencyContactRelationship || "Not provided"}
                   </p>
                 </div>
               </CardContent>

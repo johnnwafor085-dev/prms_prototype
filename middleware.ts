@@ -63,7 +63,6 @@ import { extractTokenFromCookie } from "@/lib/jwt";
 import {
   LOGIN_ROUTE,
   DEFAULT_REDIRECT,
-  AUTH_COOKIE_NAME,
   PROTECTED_ROUTES,
 } from "@/utils/constants";
 
