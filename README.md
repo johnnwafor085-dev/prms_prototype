@@ -62,11 +62,9 @@ cannot modify patient profiles. The update service repeats field authorization
 so direct service calls cannot bypass the route policy.
 
 Patient detail responses are explicit allowlist DTOs and do not include MongoDB
-`_id` or unspecified clinical fields. The current patient model has no clinical
-notes, diagnoses, treatments, or medical-history data. Doctor clinical access
-is provided only through the separate encounter endpoints documented below;
-the encounter foundation does not include notes, diagnoses, treatments, or
-medical-history data.
+`_id` or unspecified clinical fields. The Patient model has no clinical notes,
+diagnoses, treatments, or medical-history fields. Doctor clinical access is
+provided only through the separate encounter endpoints documented below.
 
 JWT verification accepts HS256 only and validates the expected user ID, email,
 and role claims. Authentication remains stateless: logging out clears the
@@ -105,10 +103,12 @@ Endpoints:
 
 Request contracts reject unknown and protected fields. Automated Sprint 6.1
 tests use synthetic fixtures and an in-memory service store; they do not
-constitute a live MongoDB integration test. Diagnoses, notes, treatment plans,
-prescriptions, and clinical-encounter deletion are outside this sprint's
-scope. Permanent patient deletion returns HTTP 409 when encounters reference
-that patient; existing deletion remains available when no encounter exists.
+constitute a live MongoDB integration test. At the Sprint 6.1 baseline,
+diagnoses, notes, treatment plans, prescriptions, and clinical-encounter
+deletion were outside scope. Sprint 6.2 adds structured diagnoses, notes,
+treatment plans, and append-only amendments as described below. Permanent
+patient deletion returns HTTP 409 when encounters reference that patient;
+existing deletion remains available when no encounter exists.
 
 Patient and Clinical Encounter writes share an atomic
 `clinicalEncounterWriteVersion` fence on the Patient document. Encounter
@@ -119,3 +119,96 @@ Run ordinary unit tests with `npm test`. Run Sprint 6.1 unit tests with
 `npm run test:sprint6`. Atlas replica-set integration tests require an explicit
 `MONGODB_TEST_URI` and run separately with
 `npm run test:sprint6:integration`; they never fall back to `MONGODB_URI`.
+
+### Sprint 6.2 Structured Clinical Records
+
+Diagnoses, consultation notes, treatment-plan entries, and append-only
+amendments are embedded in Clinical Encounter. Patient remains
+demographic-focused. Multiple diagnoses, notes, and plans are supported, and
+the encounter permits at most one primary diagnosis. Diagnosis `code` and
+`codeSystem` are optional user-entered text and must be provided together;
+codes are not checked against an external terminology.
+
+Clinical-record access is restricted to the authoring Doctor and
+Administrators (read-only). Receptionists have no clinical-record access.
+Doctors may modify their own Draft or In Progress encounters. Completed and
+Cancelled encounters reject ordinary clinical writes. A Completed encounter
+may receive an append-only amendment only from its original authoring Doctor;
+amendment content is strictly tied to its target type, and the original entry
+is preserved.
+
+Every encounter mutation requires the current `expectedRevision` and performs
+an atomic compare-and-swap on encounter ownership, lifecycle, and revision.
+Stale or conflicting updates return HTTP 409. Completion is permitted only
+from In Progress and requires at least one valid consultation note; diagnoses
+and treatment plans are optional.
+
+The clinical-record endpoints are:
+
+- `GET /api/clinical-encounters/[encounterId]/clinical-record`
+- `POST /api/clinical-encounters/[encounterId]/diagnoses`
+- `PATCH /api/clinical-encounters/[encounterId]/diagnoses/[diagnosisId]`
+- `POST /api/clinical-encounters/[encounterId]/consultation-notes`
+- `PATCH /api/clinical-encounters/[encounterId]/consultation-notes/[noteId]`
+- `POST /api/clinical-encounters/[encounterId]/treatment-plans`
+- `PATCH /api/clinical-encounters/[encounterId]/treatment-plans/[planId]`
+- `POST /api/clinical-encounters/[encounterId]/amendments`
+
+The existing encounter `PUT` operation also requires `expectedRevision` for
+date changes and lifecycle transitions. Clinical DTOs omit MongoDB internals,
+Patient write-fence values, and user identifiers.
+
+#### Revision migration
+
+Existing encounters must be backfilled to revision `0` before deploying the
+revision-required API. The migration is idempotent and updates only documents
+whose `revision` field is absent. It does not update encounter content,
+ownership, status, or timestamps. Missing revisions are not treated as revision
+zero by the application; reads and writes report that migration is required.
+
+Run the backfill only after reviewing the target and taking the required
+operational backup. The migration requires all of the following:
+
+- `MONGODB_MIGRATION_URI`: the dedicated MongoDB URI; there is no fallback to
+  `MONGODB_URI`.
+- `MONGODB_MIGRATION_APPROVED_HOSTS`: a comma-separated exact-host allowlist
+  maintained in trusted, owner-controlled configuration. The project owner
+  must supply the actual approved non-production host or SRV cluster identity;
+  do not derive this list from the URI being run.
+- `--confirm-host=<host>`: the exact host identity parsed from the URI. It must
+  also appear in the approved-host allowlist.
+- `--confirm-database=<name>`: the exact database name in the URI.
+- `--environment=development|test`: exactly one of these non-production labels.
+
+The script accepts a single-host URI or a single-host MongoDB SRV URI. It
+rejects multi-host seed lists because it cannot confirm those targets as one
+approved identity. For SRV URIs, approve and confirm the URI's cluster hostname.
+An environment label alone is not evidence that a target is non-production:
+the URI host must match both the owner-managed allowlist and `--confirm-host`,
+and the database must independently match `--confirm-database`. The script
+also rejects host or database identities containing production/live markers.
+
+Before separately authorising execution, the operator should privately inspect
+the URI, compare its host and database to the owner-approved target inventory,
+verify the selected environment, and confirm the operational backup. Keep
+credentials and complete URIs out of logs, tickets, and documentation. The
+placeholders below are not real infrastructure values; the project owner must
+provide the approved host identities:
+
+```powershell
+$env:MONGODB_MIGRATION_URI = "<reviewed non-production MongoDB URI>"
+$env:MONGODB_MIGRATION_APPROVED_HOSTS = "<approved-development-host>,<approved-test-host>"
+npm run migrate:clinical-encounter-revisions -- --confirm-host=APPROVED_HOST --confirm-database=DATABASE_NAME --environment=development
+```
+
+Missing, malformed, mismatched, or unapproved target configuration fails before
+the database connection and migration write. Production/live host and database
+markers are rejected as defense in depth; the owner-managed host allowlist is
+the target approval control. Do not run this migration against production.
+
+Run the complete unit suite with `npm test`; run the dedicated clinical tests
+with `npm run test:sprint6`. Replica-set integration tests require an explicit
+`MONGODB_TEST_URI` targeting a separate test database and are run with
+`npm run test:sprint6:integration`. Generate maintainability measurements with
+`node scripts/extract-metrics.js`; each run writes a new timestamped file under
+`metrics/raw` and does not overwrite historical measurements.

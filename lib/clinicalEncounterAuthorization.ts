@@ -10,6 +10,11 @@ export const CLINICAL_ENCOUNTER_READ_ROLES = [
 
 export const CLINICAL_ENCOUNTER_CREATE_ROLES = [UserRole.DOCTOR] as const;
 export const CLINICAL_ENCOUNTER_UPDATE_ROLES = [UserRole.DOCTOR] as const;
+export const CLINICAL_RECORD_READ_ROLES = [
+  UserRole.ADMIN,
+  UserRole.DOCTOR,
+] as const;
+export const CLINICAL_RECORD_WRITE_ROLES = [UserRole.DOCTOR] as const;
 
 export interface ClinicalEncounterActor {
   userId: string;

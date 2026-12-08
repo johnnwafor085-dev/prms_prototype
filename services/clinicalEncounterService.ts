@@ -22,6 +22,7 @@ export type ClinicalEncounterFailureReason =
   | "FORBIDDEN"
   | "NOT_FOUND"
   | "CONFLICT"
+  | "MIGRATION_REQUIRED"
   | "SERVER_ERROR";
 
 interface ClinicalEncounterFailure {
@@ -64,6 +65,8 @@ export interface ClinicalEncounterRecord {
   attendingDoctorName: string;
   encounterDate: Date;
   status: ClinicalEncounterStatus;
+  revision: number | null;
+  consultationNoteCount: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -88,6 +91,8 @@ export interface ClinicalEncounterStore {
     encounterId: string;
     attendingDoctorObjectId: string;
     expectedStatus: ClinicalEncounterStatus;
+    expectedRevision: number;
+    requiresConsultationNote?: boolean;
     encounterDate?: Date;
     status?: ClinicalEncounterStatus;
   }): Promise<ClinicalEncounterRecord | null>;
@@ -99,6 +104,8 @@ interface StoredEncounter {
   attendingDoctor: Types.ObjectId;
   encounterDate: Date;
   status: ClinicalEncounterStatus;
+  revision?: number;
+  consultationNotes?: Array<{ noteId: string }>;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -182,6 +189,7 @@ const mongoStore: ClinicalEncounterStore = {
             attendingDoctor: doctor._id,
             encounterDate,
             status: "Draft",
+            revision: 0,
           }],
           { session }
         );
@@ -197,6 +205,8 @@ const mongoStore: ClinicalEncounterStore = {
             attendingDoctorName: doctor.username,
             encounterDate: document.encounterDate,
             status: document.status,
+            revision: document.revision,
+            consultationNoteCount: 0,
             createdAt: document.createdAt,
             updatedAt: document.updatedAt,
           },
@@ -257,6 +267,8 @@ const mongoStore: ClinicalEncounterStore = {
     encounterId,
     attendingDoctorObjectId,
     expectedStatus,
+    expectedRevision,
+    requiresConsultationNote,
     encounterDate,
     status,
   }) {
@@ -267,13 +279,24 @@ const mongoStore: ClinicalEncounterStore = {
     if (encounterDate) updates.encounterDate = encounterDate;
     if (status) updates.status = status;
 
+    const filter: Record<string, unknown> = {
+      encounterId,
+      attendingDoctor: new Types.ObjectId(attendingDoctorObjectId),
+      status: expectedStatus,
+      revision: expectedRevision,
+    };
+    if (requiresConsultationNote) {
+      filter.consultationNotes = {
+        $elemMatch: {
+          noteType: { $in: ["Initial", "Progress"] },
+          assessment: { $type: "string", $regex: /\S/ },
+        },
+      };
+    }
+
     const updated = await ClinicalEncounterModel.findOneAndUpdate(
-      {
-        encounterId,
-        attendingDoctor: new Types.ObjectId(attendingDoctorObjectId),
-        status: expectedStatus,
-      },
-      { $set: updates },
+      filter,
+      { $set: updates, $inc: { revision: 1 } },
       { new: true, runValidators: true }
     )
       .lean<StoredEncounter>()
@@ -328,6 +351,9 @@ async function resolveEncounterReferences(
       attendingDoctorName,
       encounterDate: encounter.encounterDate,
       status: encounter.status,
+      revision:
+        typeof encounter.revision === "number" ? encounter.revision : null,
+      consultationNoteCount: encounter.consultationNotes?.length ?? 0,
       createdAt: encounter.createdAt,
       updatedAt: encounter.updatedAt,
     };
@@ -335,12 +361,16 @@ async function resolveEncounterReferences(
 }
 
 function toResponse(record: ClinicalEncounterRecord): ClinicalEncounterResponse {
+  if (record.revision === null) {
+    throw new Error("Clinical Encounter revision migration is required.");
+  }
   return {
     encounterId: record.encounterId,
     patientId: record.patientId,
     attendingDoctorName: record.attendingDoctorName,
     encounterDate: record.encounterDate.toISOString().slice(0, 10),
     status: record.status,
+    revision: record.revision,
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
   };
@@ -374,6 +404,12 @@ async function findAuthorizedUser(
   return user;
 }
 
+function hasMissingRevision(
+  encounters: readonly ClinicalEncounterRecord[]
+): boolean {
+  return encounters.some((encounter) => encounter.revision === null);
+}
+
 function validateUpdateTarget(
   existing: ClinicalEncounterRecord,
   doctor: ClinicalUserReference,
@@ -381,6 +417,15 @@ function validateUpdateTarget(
 ): ClinicalEncounterFailure | null {
   if (existing.attendingDoctorObjectId !== doctor.id) {
     return failure("FORBIDDEN", "You are not authorized to update this encounter.");
+  }
+  if (existing.revision === null) {
+    return failure(
+      "MIGRATION_REQUIRED",
+      "Clinical Encounter revision migration is required before records can be updated."
+    );
+  }
+  if (update.expectedRevision !== existing.revision) {
+    return failure("CONFLICT", "Encounter changed during this update. Reload and retry.");
   }
   if (existing.status === "Completed" || existing.status === "Cancelled") {
     return failure("CONFLICT", "This encounter is no longer editable.");
@@ -390,6 +435,12 @@ function validateUpdateTarget(
     !isAllowedClinicalEncounterTransition(existing.status, update.status)
   ) {
     return failure("CONFLICT", "The requested status transition is not permitted.");
+  }
+  if (update.status === "Completed" && existing.consultationNoteCount < 1) {
+    return failure(
+      "CONFLICT",
+      "Add at least one valid consultation note before completing this encounter."
+    );
   }
   return null;
 }
@@ -470,6 +521,12 @@ export async function getClinicalEncounters(
       encounters = await store.listAll();
     }
 
+    if (hasMissingRevision(encounters)) {
+      return failure(
+        "MIGRATION_REQUIRED",
+        "Clinical Encounter revision migration is required before records can be read."
+      );
+    }
     return { success: true, encounters: encounters.map(toResponse) };
   } catch (error) {
     console.error("[getClinicalEncounters]", error);
@@ -496,6 +553,12 @@ export async function getClinicalEncounter(
 
     const encounter = await store.findByEncounterId(encounterId);
     if (!encounter) return failure("NOT_FOUND", "Encounter not found.");
+    if (encounter.revision === null) {
+      return failure(
+        "MIGRATION_REQUIRED",
+        "Clinical Encounter revision migration is required before records can be read."
+      );
+    }
     if (
       actor.role === UserRole.DOCTOR &&
       encounter.attendingDoctorObjectId !== user.id
@@ -548,6 +611,8 @@ export async function updateClinicalEncounter(
       encounterId,
       attendingDoctorObjectId: doctor.id,
       expectedStatus: existing.status,
+      expectedRevision: parsed.data.expectedRevision,
+      requiresConsultationNote: parsed.data.status === "Completed",
       encounterDate: parsed.data.encounterDate
         ? new Date(`${parsed.data.encounterDate}T00:00:00.000Z`)
         : undefined,

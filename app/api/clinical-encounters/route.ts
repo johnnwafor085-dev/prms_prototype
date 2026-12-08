@@ -20,6 +20,7 @@ const FAILURE_STATUS: Record<ClinicalEncounterFailureReason, number> = {
   FORBIDDEN: 403,
   NOT_FOUND: 404,
   CONFLICT: 409,
+  MIGRATION_REQUIRED: 503,
   SERVER_ERROR: 500,
 };
 

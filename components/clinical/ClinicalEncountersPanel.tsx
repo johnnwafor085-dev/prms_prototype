@@ -7,6 +7,7 @@ import Button from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { ClinicalEncounterResponse } from "@/types/clinicalEncounter";
 import { UserRole } from "@/types";
+import ClinicalRecordPanel from "@/components/clinical/ClinicalRecordPanel";
 
 interface ClinicalEncountersPanelProps {
   patientId: string;
@@ -94,17 +95,29 @@ export default function ClinicalEncountersPanel({
     encounterId: string,
     update: { status?: ClinicalEncounterResponse["status"]; encounterDate?: string }
   ): Promise<void> {
+    const encounter = encounters.find((item) => item.encounterId === encounterId);
+    if (!encounter) {
+      setError("Encounter is no longer available. Reload the patient record.");
+      return;
+    }
     setPendingEncounterId(encounterId);
     setError("");
     try {
       const response = await fetch(`/api/clinical-encounters/${encounterId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(update),
+        body: JSON.stringify({
+          ...update,
+          expectedRevision: encounter.revision,
+        }),
       });
       const payload = (await response.json()) as EncounterResponse;
       if (!response.ok || !payload.success) {
-        setError(payload.message || "Unable to update the encounter.");
+        setError(
+          response.status === 409
+            ? "This encounter changed. Reload the patient record and retry."
+            : payload.message || "Unable to update the encounter."
+        );
         return;
       }
       setIsLoading(true);
@@ -301,6 +314,16 @@ export default function ClinicalEncountersPanel({
                       </Button>
                     </div>
                   )}
+
+                  <ClinicalRecordPanel
+                    encounterId={encounter.encounterId}
+                    status={encounter.status}
+                    role={role}
+                    onChanged={() => {
+                      setIsLoading(true);
+                      setRefreshVersion((current) => current + 1);
+                    }}
+                  />
                 </li>
               );
             })}

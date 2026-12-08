@@ -62,6 +62,11 @@ export type {
   ClinicalEncounterResponse,
   ClinicalEncounterStatus,
   ClinicalEncounterUpdateInput,
+  ClinicalRecordResponse,
+  DiagnosisResponse,
+  ConsultationNoteResponse,
+  TreatmentPlanResponse,
+  ClinicalAmendmentResponse,
 } from "@/types/clinicalEncounter";
 
 // ─── API ──────────────────────────────────────────────────────────────────────
