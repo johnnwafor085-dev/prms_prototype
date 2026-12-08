@@ -20,6 +20,7 @@ export enum UserRole {
   RECEPTIONIST = "RECEPTIONIST",
   PHARMACIST   = "PHARMACIST",
   LABORATORY_TECHNICIAN = "LABORATORY_TECHNICIAN",
+  BILLING_CLERK = "BILLING_CLERK",
 }
 
 // ─── User ─────────────────────────────────────────────────────────────────────
@@ -107,6 +108,15 @@ export type {
   LaboratoryResultInput,
   LaboratoryAmendmentInput,
 } from "@/types/laboratory";
+export type {
+  BillingCurrency,
+  InvoiceStatus,
+  PaymentMethod,
+  ServiceChargeResponse,
+  InvoiceResponse,
+  InvoiceHistoryResponse,
+  PaymentResponse,
+} from "@/types/billing";
 
 // ─── API ──────────────────────────────────────────────────────────────────────
 

@@ -382,3 +382,50 @@ synthetic and the test cleans up only its own records. Generate the
 Sprint 8 maintainability report using `node scripts/extract-metrics.js`; it
 uses the established application-source scope and writes a new timestamped
 JSON file under `metrics/raw`.
+
+### Sprint 9 Billing, Payments, Reporting and Analytics
+
+Sprint 9 consolidates the former Sprint 10 billing/payment scope and Sprint 11
+reporting scope. No separate Sprint 10 or Sprint 11 planning documents were
+present in this repository, so the following are the documented Sprint 9
+assumptions:
+
+- A dedicated `BILLING_CLERK` role manages service charges, invoices, and
+  manually recorded payments.
+- `ADMIN` has read-only billing and management-report access. The existing
+  `DOCTOR`, `RECEPTIONIST`, `PHARMACIST`, and `LABORATORY_TECHNICIAN` roles
+  do not receive financial mutation or financial-report access.
+- Amounts are stored as integer minor units with an explicit ISO-style
+  currency value. This project does not invent service-charge prices.
+- Payment recording is manual. No external payment gateway is used.
+- UTC is the date/time boundary for reports. Date ranges use inclusive UTC
+  ISO 8601 boundaries.
+
+Billing collections preserve server-calculated invoice totals and append-only
+invoice history. Invoice lifecycle is `Draft -> Issued -> Partially Paid ->
+Paid`; `Draft`, `Issued`, and `Partially Paid` invoices may be voided, while
+Paid and already voided invoices cannot. Payment allocations are transactionally
+applied to invoice balances. A required idempotency key prevents accidental
+duplicate payment use.
+
+Endpoints:
+
+- `GET/POST /api/billing/service-charges`
+- `PATCH /api/billing/service-charges/[chargeId]`
+- `GET/POST /api/billing/invoices`
+- `GET /api/billing/invoices/[invoiceId]`
+- `POST /api/billing/invoices/[invoiceId]/issue`
+- `POST /api/billing/invoices/[invoiceId]/void`
+- `GET/POST /api/billing/payments`
+- `GET /api/reports?from=<UTC ISO>&to=<UTC ISO>&category=<category>`
+
+The management report derives patient, appointment, pharmacy, laboratory,
+invoice, payment, and outstanding figures from persisted application records.
+Financial reconciliation compares recorded payment totals with allocated
+payment totals. Aggregate reports do not expose clinical content or
+patient-identifying details.
+
+Run `npm run test:sprint9` for Sprint 9 contracts and policy tests. The live
+billing integration test runs only with an explicit `MONGODB_TEST_URI` and
+`npm run test:sprint9:integration`; it verifies database separation and
+transaction support and cleans only synthetic records it creates.
