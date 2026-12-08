@@ -202,6 +202,7 @@ const prescriptionFields = {
   frequency: z.enum(PRESCRIPTION_FREQUENCY_VALUES),
   durationDays: z.number().int().min(1).max(3_650).optional(),
   quantity: z.number().positive().max(10_000).optional(),
+  quantityUnit: optionalText(40),
   instructions: optionalText(2_000),
 };
 
@@ -226,6 +227,7 @@ export const PrescriptionUpdateSchema = z
     frequency: z.enum(PRESCRIPTION_FREQUENCY_VALUES).optional(),
     durationDays: z.number().int().min(1).max(3_650).optional(),
     quantity: z.number().positive().max(10_000).optional(),
+    quantityUnit: optionalText(40),
     instructions: optionalText(2_000),
   })
   .strict()
@@ -351,6 +353,7 @@ export interface PrescriptionResponse extends ClinicalEntryAuthor {
   frequency: (typeof PRESCRIPTION_FREQUENCY_VALUES)[number];
   durationDays?: number;
   quantity?: number;
+  quantityUnit?: string;
   instructions?: string;
   prescribedByName: string;
 }

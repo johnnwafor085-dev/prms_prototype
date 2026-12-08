@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { extractTokenFromCookie, verifyToken } from "@/lib/jwt";
 import { UserRole } from "@/types";
 import { errorResponse } from "@/utils/apiResponse";
+import { getCurrentUser } from "@/lib/currentUser";
 
 export const PATIENT_READ_ROLES = [
   UserRole.ADMIN,
@@ -33,37 +34,85 @@ export type PatientRequestAuth =
   | { authorized: true; role: UserRole }
   | { authorized: false; response: NextResponse };
 
-export async function authenticatePatientRequest(
+export type PatientTokenAuth =
+  | { authenticated: true; userId: string; role: UserRole }
+  | { authenticated: false; response: NextResponse };
+
+export async function verifyPatientRequestToken(
   request: NextRequest
-): Promise<PatientRequestAuth> {
+): Promise<PatientTokenAuth> {
   const token = extractTokenFromCookie(request.headers.get("cookie"));
   if (!token) {
     return {
-      authorized: false,
+      authenticated: false,
       response: errorResponse("Authentication is required.", 401),
     };
   }
-
   const verification = await verifyToken(token);
   if (!verification.valid) {
+    return {
+      authenticated: false,
+      response: errorResponse("Authentication is required.", 401),
+    };
+  }
+  return {
+    authenticated: true,
+    userId: verification.payload.userId,
+    role: verification.payload.role,
+  };
+}
+
+export async function authenticatePatientRequest(
+  request: NextRequest,
+  allowedRoles?: readonly UserRole[],
+  submittedBody?: unknown
+): Promise<PatientRequestAuth> {
+  const tokenAuth = await verifyPatientRequestToken(request);
+  if (!tokenAuth.authenticated) {
+    return {
+      authorized: false,
+      response: tokenAuth.response,
+    };
+  }
+  const claimDenial = patientRoleDenial(tokenAuth.role, allowedRoles, submittedBody);
+  if (claimDenial) return { authorized: false, response: claimDenial };
+
+  const user = await getCurrentUser(tokenAuth.userId);
+  if (!user) {
     return {
       authorized: false,
       response: errorResponse("Authentication is required.", 401),
     };
   }
+  const currentRoleDenial = patientRoleDenial(user.role, allowedRoles, submittedBody);
+  if (currentRoleDenial) return { authorized: false, response: currentRoleDenial };
 
-  return { authorized: true, role: verification.payload.role };
+  return { authorized: true, role: user.role };
+}
+
+function patientRoleDenial(
+  role: UserRole,
+  allowedRoles?: readonly UserRole[],
+  submittedBody?: unknown
+): NextResponse | null {
+  if (allowedRoles && !allowedRoles.includes(role)) {
+    return errorResponse("You are not authorized to perform this operation.", 403);
+  }
+  if (
+    submittedBody !== undefined &&
+    !isPatientUpdateAuthorized(role, submittedBody)
+  ) {
+    return errorResponse("You are not authorized to update one or more submitted fields.", 403);
+  }
+  return null;
 }
 
 export async function authorizePatientRequest(
   request: NextRequest,
   allowedRoles: readonly UserRole[]
 ): Promise<NextResponse | null> {
-  const authentication = await authenticatePatientRequest(request);
+  const authentication = await authenticatePatientRequest(request, allowedRoles);
   if (!authentication.authorized) return authentication.response;
-  if (!allowedRoles.includes(authentication.role)) {
-    return errorResponse("You are not authorized to perform this operation.", 403);
-  }
   return null;
 }
 

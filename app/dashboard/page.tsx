@@ -16,6 +16,8 @@ import { UserRole } from "@/types";
 import { PatientReportItem } from "@/types/patientReport";
 import { AUTH_COOKIE_NAME } from "@/utils/constants";
 import Badge from "@/components/ui/Badge";
+import { getCurrentUser } from "@/lib/currentUser";
+import { redirect } from "next/navigation";
 import {
   Card,
   CardContent,
@@ -44,6 +46,8 @@ const ROLE_GREETINGS: Record<UserRole, string> = {
   [UserRole.ADMIN]: "Welcome back, Administrator",
   [UserRole.DOCTOR]: "Good day, Doctor",
   [UserRole.RECEPTIONIST]: "Welcome back, Receptionist",
+  [UserRole.PHARMACIST]: "Welcome back, Pharmacist",
+  [UserRole.LABORATORY_TECHNICIAN]: "Welcome to the Laboratory",
 };
 
 const ROLE_SUBTITLES: Record<UserRole, string> = {
@@ -53,6 +57,10 @@ const ROLE_SUBTITLES: Record<UserRole, string> = {
     "Access patient records quickly and review recent clinic registrations.",
   [UserRole.RECEPTIONIST]:
     "Register new patients and locate existing records at intake.",
+  [UserRole.PHARMACIST]:
+    "Manage the medicine catalogue, stock, and completed prescriptions.",
+  [UserRole.LABORATORY_TECHNICIAN]:
+    "Manage laboratory tests, samples, and recorded results.",
 };
 
 const QUICK_LINKS: QuickLink[] = [
@@ -60,7 +68,7 @@ const QUICK_LINKS: QuickLink[] = [
     label: "Search Patient Records",
     description: "Look up any patient by Patient ID, first name, or last name.",
     href: "/dashboard/patients",
-    roles: [],
+    roles: [UserRole.ADMIN, UserRole.DOCTOR, UserRole.RECEPTIONIST],
     accentClass: "bg-blue-50 text-blue-700 group-hover:bg-blue-700 group-hover:text-white",
     icon: "M21 21l-4.35-4.35m0 0A7.5 7.5 0 105.64 5.64a7.5 7.5 0 0011.01 11.01z",
   },
@@ -79,6 +87,30 @@ const QUICK_LINKS: QuickLink[] = [
     roles: [UserRole.ADMIN],
     accentClass: "bg-slate-100 text-slate-700 group-hover:bg-slate-800 group-hover:text-white",
     icon: "M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z",
+  },
+  {
+    label: "Hospital Administration",
+    description: "Manage staff profiles, accounts, departments, and hospital settings.",
+    href: "/dashboard/administration",
+    roles: [UserRole.ADMIN],
+    accentClass: "bg-slate-100 text-slate-700 group-hover:bg-slate-800 group-hover:text-white",
+    icon: "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z",
+  },
+  {
+    label: "Pharmacy Management",
+    description: "Review completed prescriptions and manage medicine inventory.",
+    href: "/dashboard/pharmacy",
+    roles: [UserRole.ADMIN, UserRole.PHARMACIST],
+    accentClass: "bg-teal-50 text-teal-700 group-hover:bg-teal-700 group-hover:text-white",
+    icon: "M4 7h16M4 12h16M4 17h16",
+  },
+  {
+    label: "Laboratory Management",
+    description: "Create test requests, track samples, and record laboratory results.",
+    href: "/dashboard/laboratory",
+    roles: [UserRole.ADMIN, UserRole.DOCTOR, UserRole.LABORATORY_TECHNICIAN],
+    accentClass: "bg-blue-50 text-blue-700 group-hover:bg-blue-700 group-hover:text-white",
+    icon: "M9 3h6m-5 0v7.5L5.5 18a2 2 0 001.8 3h9.4a2 2 0 001.8-3L14 10.5V3",
   },
 ];
 
@@ -169,14 +201,27 @@ export default async function DashboardPage() {
   const cookieStore = await cookies();
   const token = cookieStore.get(AUTH_COOKIE_NAME)?.value ?? "";
   const tokenResult = await verifyToken(token);
-  const userRole = tokenResult.valid
-    ? tokenResult.payload.role
-    : UserRole.RECEPTIONIST;
+  if (!tokenResult.valid) redirect("/login");
+  const currentUser = await getCurrentUser(tokenResult.payload.userId);
+  if (!currentUser) redirect("/login");
+  const userRole = currentUser.role;
+  const canViewRegistry = [
+    UserRole.ADMIN,
+    UserRole.DOCTOR,
+    UserRole.RECEPTIONIST,
+  ].includes(userRole);
 
-  const [metrics, visibleQuickLinks] = await Promise.all([
-    loadDashboardMetrics(),
-    Promise.resolve(getQuickLinks(userRole)),
-  ]);
+  const metrics = canViewRegistry
+    ? await loadDashboardMetrics()
+    : {
+        dbConnected: false,
+        totalPatients: 0,
+        registeredToday: 0,
+        registeredThisWeek: 0,
+        recentPatients: [],
+        genderBreakdown: [],
+      };
+  const visibleQuickLinks = getQuickLinks(userRole);
 
   const statCards = [
     {
@@ -229,12 +274,12 @@ export default async function DashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <Link
+          {canViewRegistry && <Link
             href="/dashboard/patients"
             className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 shadow-xs transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
           >
             Find Patient
-          </Link>
+          </Link>}
           {(userRole === UserRole.ADMIN || userRole === UserRole.RECEPTIONIST) && (
             <Link
               href="/dashboard/patients/register"
@@ -247,7 +292,7 @@ export default async function DashboardPage() {
       </div>
 
       {/* Summary KPI Cards */}
-      <section aria-labelledby="stats-heading">
+      {canViewRegistry && <section aria-labelledby="stats-heading">
         <h2
           id="stats-heading"
           className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500"
@@ -290,10 +335,10 @@ export default async function DashboardPage() {
             </Card>
           ))}
         </div>
-      </section>
+      </section>}
 
       {/* Main Grid: Recent Registrations + Demographics */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      {canViewRegistry && <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-8">
           <CardHeader className="flex flex-row items-center justify-between gap-4">
             <div>
@@ -411,7 +456,7 @@ export default async function DashboardPage() {
             </div>
           </CardContent>
         </Card>
-      </div>
+      </div>}
 
       {/* Quick Actions */}
       <section aria-labelledby="quicklinks-heading">

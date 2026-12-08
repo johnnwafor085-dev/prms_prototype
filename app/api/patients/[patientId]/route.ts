@@ -79,6 +79,7 @@ import {
   PATIENT_DEMOGRAPHIC_UPDATE_ROLES,
   PATIENT_STATUS_UPDATE_ROLES,
   PATIENT_DELETE_ROLES,
+  verifyPatientRequestToken,
 } from "@/lib/patientAuthorization";
 
 // ─── Route Params Type ────────────────────────────────────────────────────────
@@ -186,19 +187,19 @@ export async function PUT(
   request: NextRequest,
   { params }: RouteParams
 ): Promise<NextResponse> {
-  const authentication = await authenticatePatientRequest(request);
-  if (!authentication.authorized) return authentication.response;
-
+  const tokenAuth = await verifyPatientRequestToken(request);
+  if (!tokenAuth.authenticated) return tokenAuth.response;
   try {
     const { patientId } = await params;
     const body: unknown = await request.json();
-    if (!isPatientUpdateAuthorized(authentication.role, body)) {
-      return errorResponse("You are not authorized to update one or more submitted fields.", 403);
-    }
-
     const allowedRoles = body && typeof body === "object" && "status" in body
       ? PATIENT_STATUS_UPDATE_ROLES
       : PATIENT_DEMOGRAPHIC_UPDATE_ROLES;
+    const authentication = await authenticatePatientRequest(request, allowedRoles, body);
+    if (!authentication.authorized) return authentication.response;
+    if (!isPatientUpdateAuthorized(authentication.role, body)) {
+      return errorResponse("You are not authorized to update one or more submitted fields.", 403);
+    }
     if (!isPatientRoleAllowed(authentication.role, allowedRoles)) {
       return errorResponse("You are not authorized to perform this operation.", 403);
     }

@@ -19,7 +19,7 @@ export async function PATCH(
   request: NextRequest,
   context: RouteContext
 ): Promise<NextResponse> {
-  const authentication = await authenticateAppointmentRequest(request);
+  const authentication = await authenticateAppointmentRequest(request, "cancel");
   if (!authentication.authorized) return authentication.response;
   const roleError = authorizeAppointmentRole(authentication.actor.role, "cancel");
   if (roleError) return roleError;

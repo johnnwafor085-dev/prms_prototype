@@ -72,6 +72,7 @@ interface AmendmentCurrent {
   frequency?: PrescriptionResponse["frequency"];
   durationDays?: number;
   quantity?: number;
+  quantityUnit?: string;
   instructions?: string;
 }
 
@@ -112,6 +113,7 @@ function AmendmentForm({
     } else {
       const durationDays = clinicalOptionalNumber(form, "correctedDurationDays");
       const quantity = clinicalOptionalNumber(form, "correctedQuantity");
+      const quantityUnit = clinicalFormText(form, "correctedQuantityUnit");
       correctedContent = {
         medicationName: clinicalFormText(form, "correctedMedicationName"),
         strength: clinicalFormText(form, "correctedStrength"),
@@ -120,6 +122,7 @@ function AmendmentForm({
         frequency: clinicalFormText(form, "correctedFrequency"),
         ...(durationDays !== undefined ? { durationDays } : {}),
         ...(quantity !== undefined ? { quantity } : {}),
+        ...(quantityUnit ? { quantityUnit } : {}),
         instructions: clinicalFormText(form, "correctedInstructions"),
       };
     }
@@ -258,6 +261,10 @@ function AmendmentForm({
                 <input name="correctedQuantity" type="number" min="0.01" max="10000" step="any" defaultValue={current.quantity} className={`${CLINICAL_INPUT_CLASS} mt-1`} />
               </label>
             </div>
+            <label className="block text-xs font-medium text-slate-700">
+              Dispensing unit (optional; required for pharmacy dispensing)
+              <input name="correctedQuantityUnit" maxLength={40} defaultValue={current.quantityUnit} className={`${CLINICAL_INPUT_CLASS} mt-1`} />
+            </label>
             <label className="block text-xs font-medium text-slate-700">
               Instructions (optional)
               <textarea name="correctedInstructions" maxLength={2_000} defaultValue={current.instructions} className={`${CLINICAL_TEXTAREA_CLASS} mt-1`} />
@@ -711,6 +718,7 @@ function PrescriptionCard({
     const form = new FormData(event.currentTarget);
     const durationDays = clinicalOptionalNumber(form, "durationDays");
     const quantity = clinicalOptionalNumber(form, "quantity");
+    const quantityUnit = clinicalFormText(form, "quantityUnit");
     await mutate(`prescriptions/${entry.prescriptionId}`, "PATCH", {
       medicationName: clinicalFormText(form, "medicationName"),
       strength: clinicalFormText(form, "strength"),
@@ -719,6 +727,7 @@ function PrescriptionCard({
       frequency: clinicalFormText(form, "frequency"),
       ...(durationDays !== undefined ? { durationDays } : {}),
       ...(quantity !== undefined ? { quantity } : {}),
+      ...(quantityUnit ? { quantityUnit } : {}),
       instructions: clinicalFormText(form, "instructions"),
     });
   }
@@ -730,7 +739,7 @@ function PrescriptionCard({
       <p className="mt-1 text-sm">Dosage: {entry.dosage}</p>
       <p className="mt-1 text-sm">{entry.route} · {entry.frequency}</p>
       {entry.durationDays !== undefined && <p className="mt-1 text-sm">Duration: {entry.durationDays} days</p>}
-      {entry.quantity !== undefined && <p className="mt-1 text-sm">Quantity: {entry.quantity}</p>}
+      {entry.quantity !== undefined && <p className="mt-1 text-sm">Quantity: {entry.quantity}{entry.quantityUnit ? ` ${entry.quantityUnit}` : ""}</p>}
       {entry.instructions && <p className="mt-1 whitespace-pre-wrap text-sm">Instructions: {entry.instructions}</p>}
       <p className="mt-1 text-xs text-slate-500">
         Prescribed by {entry.prescribedByName} · {new Date(entry.createdAt).toLocaleString()}
@@ -778,6 +787,10 @@ function PrescriptionCard({
               </label>
             </div>
             <label className="block text-xs font-medium text-slate-700">
+              Dispensing unit (optional; required for pharmacy dispensing)
+              <input name="quantityUnit" maxLength={40} defaultValue={entry.quantityUnit} className={CLINICAL_INPUT_CLASS} />
+            </label>
+            <label className="block text-xs font-medium text-slate-700">
               Instructions (optional)
               <textarea name="instructions" maxLength={2_000} defaultValue={entry.instructions} className={CLINICAL_TEXTAREA_CLASS} />
             </label>
@@ -807,6 +820,7 @@ export function PrescriptionsSection(props: SectionProps) {
     const form = new FormData(formElement);
     const durationDays = clinicalOptionalNumber(form, "durationDays");
     const quantity = clinicalOptionalNumber(form, "quantity");
+    const quantityUnit = clinicalFormText(form, "quantityUnit");
     const saved = await mutate("prescriptions", "POST", {
       medicationName: clinicalFormText(form, "medicationName"),
       strength: clinicalFormText(form, "strength"),
@@ -815,6 +829,7 @@ export function PrescriptionsSection(props: SectionProps) {
       frequency: clinicalFormText(form, "frequency"),
       ...(durationDays !== undefined ? { durationDays } : {}),
       ...(quantity !== undefined ? { quantity } : {}),
+      ...(quantityUnit ? { quantityUnit } : {}),
       instructions: clinicalFormText(form, "instructions"),
     });
     if (saved) formElement.reset();
@@ -876,6 +891,10 @@ export function PrescriptionsSection(props: SectionProps) {
               <input name="quantity" type="number" min="0.01" max="10000" step="any" className={CLINICAL_INPUT_CLASS} />
             </label>
           </div>
+          <label className="block text-xs font-medium text-slate-700">
+            Dispensing unit (optional; required for pharmacy dispensing)
+            <input name="quantityUnit" maxLength={40} className={CLINICAL_INPUT_CLASS} />
+          </label>
           <label className="block text-xs font-medium text-slate-700">
             Instructions (optional)
             <textarea name="instructions" maxLength={2_000} className={CLINICAL_TEXTAREA_CLASS} />

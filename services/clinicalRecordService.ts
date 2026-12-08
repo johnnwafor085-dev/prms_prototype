@@ -98,6 +98,7 @@ export interface StoredPrescription extends StoredAuthorship {
   frequency: ClinicalRecordResponse["prescriptions"][number]["frequency"];
   durationDays?: number;
   quantity?: number;
+  quantityUnit?: string;
   instructions?: string;
   prescribedByName: string;
 }
@@ -136,6 +137,7 @@ export interface ClinicalUser {
   id: string;
   username: string;
   role: UserRole;
+  isActive?: boolean;
 }
 
 interface NewAuthoredEntry {
@@ -248,11 +250,16 @@ const mongoStore: ClinicalRecordStore = {
   async findUserById(userId) {
     if (!Types.ObjectId.isValid(userId)) return null;
     const user = await UserModel.findById(userId)
-      .select("_id username role")
-      .lean<{ _id: Types.ObjectId; username: string; role: UserRole }>()
+      .select("_id username role isActive")
+      .lean<{ _id: Types.ObjectId; username: string; role: UserRole; isActive?: boolean }>()
       .exec();
     return user
-      ? { id: String(user._id), username: user.username, role: user.role }
+      ? {
+          id: String(user._id),
+          username: user.username,
+          role: user.role,
+          isActive: user.isActive,
+        }
       : null;
   },
 
@@ -656,6 +663,9 @@ function toResponse(record: ClinicalRecordSnapshot): ClinicalRecordResponse {
         ? { durationDays: entry.durationDays }
         : {}),
       ...(entry.quantity !== undefined ? { quantity: entry.quantity } : {}),
+      ...(entry.quantityUnit !== undefined
+        ? { quantityUnit: entry.quantityUnit }
+        : {}),
       ...(entry.instructions !== undefined
         ? { instructions: entry.instructions }
         : {}),
@@ -784,7 +794,7 @@ function isDoctorUser(
   user: ClinicalUser | null,
   actor: ClinicalEncounterActor
 ): user is ClinicalUser {
-  return user !== null && user.role === actor.role;
+  return user !== null && user.role === actor.role && user.isActive !== false;
 }
 
 function validateMutationTarget(
@@ -963,7 +973,7 @@ export async function getClinicalRecord(
   try {
     await store.connect();
     const user = await store.findUserById(actor.userId);
-    if (!user || user.role !== actor.role) {
+    if (!user || user.role !== actor.role || user.isActive === false) {
       return failure("FORBIDDEN", "Your account is not authorized.");
     }
     const record = await store.findRecord(encounterId);
@@ -1041,7 +1051,7 @@ export async function getPatientClinicalHistory(
   try {
     await store.connect();
     const user = await store.findUserById(actor.userId);
-    if (!user || user.role !== actor.role) {
+    if (!user || user.role !== actor.role || user.isActive === false) {
       return clinicalHistoryFailure("FORBIDDEN", "Your account is not authorized.");
     }
     const patientObjectId = await store.findPatientObjectIdByPatientId(patientId);

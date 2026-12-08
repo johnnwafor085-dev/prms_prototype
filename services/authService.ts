@@ -120,6 +120,10 @@ export async function login(credentials: LoginCredentials): Promise<AuthResult> 
     return { success: false, message: "Invalid email or password." };
   }
 
+  if (user.isActive === false) {
+    return { success: false, message: "Invalid email or password." };
+  }
+
   // Compare the submitted plain-text password against the stored hash.
   const passwordMatch = await comparePassword(password, user.password);
 

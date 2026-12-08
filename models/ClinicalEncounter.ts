@@ -71,6 +71,7 @@ interface PrescriptionDocument extends AuthoredClinicalEntry {
   frequency: (typeof PRESCRIPTION_FREQUENCY_VALUES)[number];
   durationDays?: number;
   quantity?: number;
+  quantityUnit?: string;
   instructions?: string;
   prescribedBy: Types.ObjectId;
   prescribedByName: string;
@@ -166,6 +167,7 @@ const PrescriptionSchema = new Schema<PrescriptionDocument>(
     frequency: { type: String, required: true, enum: PRESCRIPTION_FREQUENCY_VALUES },
     durationDays: { type: Number, min: 1, max: 3_650, validate: Number.isInteger },
     quantity: { type: Number, min: Number.EPSILON, max: 10_000 },
+    quantityUnit: { type: String, trim: true, minlength: 1, maxlength: 40 },
     instructions: { type: String, trim: true, maxlength: 2_000 },
     prescribedBy: {
       type: Schema.Types.ObjectId,

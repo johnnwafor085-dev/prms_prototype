@@ -56,6 +56,7 @@ export interface AppointmentUser {
   id: string;
   username: string;
   role: UserRole;
+  isActive?: boolean;
 }
 
 export interface AppointmentHistoryRecord {
@@ -176,6 +177,7 @@ interface StoredUserSummary {
   _id: Types.ObjectId;
   username: string;
   role: UserRole;
+  isActive?: boolean;
 }
 
 function mapHistory(history: StoredAppointment["history"]): AppointmentHistoryRecord[] {
@@ -248,11 +250,11 @@ async function findTransactionUser(
     return null;
   }
   const user = await UserModel.findById(actor.userId)
-    .select("_id username role")
+    .select("_id username role isActive")
     .session(session)
     .lean<StoredUserSummary>()
     .exec();
-  if (!user || user.role !== requiredRole) return null;
+  if (!user || user.role !== requiredRole || user.isActive === false) return null;
   return user;
 }
 
@@ -261,7 +263,7 @@ async function lockDoctorSchedule(
   session: ClientSession
 ): Promise<boolean> {
   const doctor = await UserModel.findOneAndUpdate(
-    { _id: doctorId, role: UserRole.DOCTOR },
+    { _id: doctorId, role: UserRole.DOCTOR, isActive: { $ne: false } },
     { $inc: { appointmentScheduleVersion: 1 } },
     { new: true, session, runValidators: true }
   )
@@ -345,11 +347,16 @@ const mongoStore: AppointmentStore = {
   async findUserById(userId) {
     if (!Types.ObjectId.isValid(userId)) return null;
     const user = await UserModel.findById(userId)
-      .select("_id username role")
+      .select("_id username role isActive")
       .lean<StoredUserSummary>()
       .exec();
     if (!user) return null;
-    return { id: String(user._id), username: user.username, role: user.role };
+    return {
+      id: String(user._id),
+      username: user.username,
+      role: user.role,
+      isActive: user.isActive,
+    };
   },
 
   async listAppointments(query, doctorId) {
@@ -378,7 +385,10 @@ const mongoStore: AppointmentStore = {
   },
 
   async listDoctors() {
-    const doctors = await UserModel.find({ role: UserRole.DOCTOR })
+    const doctors = await UserModel.find({
+      role: UserRole.DOCTOR,
+      isActive: { $ne: false },
+    })
       .select("_id username")
       .sort({ username: 1 })
       .lean<Array<{ _id: Types.ObjectId; username: string }>>()
@@ -728,7 +738,7 @@ async function authorizeServiceActor(
   if (!isAppointmentRoleAllowed(actor.role, operation)) return null;
   await store.connect();
   const user = await store.findUserById(actor.userId);
-  if (!user || user.role !== actor.role) return null;
+  if (!user || user.role !== actor.role || user.isActive === false) return null;
   return user;
 }
 

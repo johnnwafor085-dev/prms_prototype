@@ -10,7 +10,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { registerPatient }           from "@/services/patientService";
 import { successResponse, errorResponse, toApiFieldErrors, isMalformedJsonError } from "@/utils/apiResponse";
 import { IPatient } from "@/types/patient";
-import { authorizePatientRequest, PATIENT_CREATE_ROLES } from "@/lib/patientAuthorization";
+import {
+  authenticatePatientRequest,
+  PATIENT_CREATE_ROLES,
+  verifyPatientRequestToken,
+} from "@/lib/patientAuthorization";
 import { PatientRegistrationSchema } from "@/types/patient";
 
 interface PatientRegistrationResponseData {
@@ -18,11 +22,13 @@ interface PatientRegistrationResponseData {
 }
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  const authorizationError = await authorizePatientRequest(request, PATIENT_CREATE_ROLES);
-  if (authorizationError) return authorizationError;
+  const tokenAuth = await verifyPatientRequestToken(request);
+  if (!tokenAuth.authenticated) return tokenAuth.response;
 
   try {
     const body: unknown = await request.json();
+    const authentication = await authenticatePatientRequest(request, PATIENT_CREATE_ROLES);
+    if (!authentication.authorized) return authentication.response;
     const parsedBody = PatientRegistrationSchema.safeParse(body);
     if (!parsedBody.success) {
       const fieldErrors = Object.fromEntries(

@@ -328,3 +328,57 @@ source directories as previous reports (`app`, `components`, `lib`, `models`,
 part of that source scope. Each run records per-function Cyclomatic and
 Halstead metrics, aggregate maxima/counts/averages, and writes a uniquely
 timestamped JSON report under `metrics/raw`.
+
+### Sprint 8 Staff, Pharmacy, and Laboratory
+
+Sprint 8 adds staff profiles, optional linked login accounts, departments, and
+basic hospital contact settings. Staff profiles and login accounts remain
+separate records; deactivating a linked staff profile also disables its login.
+Reactivating a profile does not automatically re-enable the account. Current
+database role and active-account state are checked by protected server routes
+and services; roles in a signed token are not treated as authoritative.
+
+The Sprint 8 service permissions are:
+
+| Area | ADMIN | DOCTOR | RECEPTIONIST | PHARMACIST | LABORATORY_TECHNICIAN |
+| --- | --- | --- | --- | --- | --- |
+| Staff, departments, hospital settings | Manage | No access | No access | No access | No access |
+| Pharmacy catalogue and dispensing queue | Read | No access | No access | Read/manage | No access |
+| Laboratory catalogue and requests | Read | Read own; create own-encounter requests | No access | No access | Read/manage |
+| Clinical encounter/history access | Existing Sprint 6 policy | Existing Sprint 6 policy | No clinical-history access | No access | No access |
+
+Medicine stock changes are recorded as inventory movements. A prescription
+can be dispensed only from a Completed encounter when it specifies both a
+positive quantity and dispensing unit; older prescriptions without those
+optional values remain readable but cannot be dispensed. Dispensing is full
+quantity and once-only. The medicine, stock decrement, dispense record, and
+inventory movement are written in one MongoDB transaction. The catalogue
+medicine must match the prescription's medicine name, strength, and unit.
+
+Doctors may create laboratory requests only for their own open encounter and
+the request operation increments the encounter revision in the same
+transaction. Technicians collect samples, start processing, record structured
+observations, and complete or cancel requests according to the request
+lifecycle. Completed results are preserved; only the original result author
+may append a correction. Corrections do not replace the original result.
+Administrator laboratory access is read-only.
+
+Appointment schedules continue to use UTC; the configured hospital timezone
+is contact/profile metadata and does not change appointment interpretation.
+
+Sprint 8 endpoints are grouped under `/api/admin`, `/api/pharmacy`, and
+`/api/laboratory`. The dashboard exposes role-gated Administration, Pharmacy,
+and Laboratory pages. New account roles do not receive patient clinical
+history access.
+
+Run Sprint 8 contract/policy tests with `npm run test:sprint8`; `npm test`
+includes those tests with the existing Sprint 5–7 suites. The live production
+MongoDB service integration test runs separately with
+`npm run test:sprint8:integration` and requires an explicit
+`MONGODB_TEST_URI` plus a separately configured `MONGODB_URI` for database
+separation checks. It does not fall back to the development URI and requires a
+transaction-capable MongoDB replica set or sharded deployment. Fixtures are
+synthetic and the test cleans up only its own records. Generate the
+Sprint 8 maintainability report using `node scripts/extract-metrics.js`; it
+uses the established application-source scope and writes a new timestamped
+JSON file under `metrics/raw`.

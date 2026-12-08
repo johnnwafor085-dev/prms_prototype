@@ -8,7 +8,7 @@ import { successResponse } from "@/utils/apiResponse";
 import { appointmentFailureResponse } from "@/utils/appointmentApiResponse";
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
-  const authentication = await authenticateAppointmentRequest(request);
+  const authentication = await authenticateAppointmentRequest(request, "listDoctors");
   if (!authentication.authorized) return authentication.response;
   const roleError = authorizeAppointmentRole(
     authentication.actor.role,

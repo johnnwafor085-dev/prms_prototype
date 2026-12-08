@@ -18,6 +18,8 @@ export enum UserRole {
   ADMIN        = "ADMIN",
   DOCTOR       = "DOCTOR",
   RECEPTIONIST = "RECEPTIONIST",
+  PHARMACIST   = "PHARMACIST",
+  LABORATORY_TECHNICIAN = "LABORATORY_TECHNICIAN",
 }
 
 // ─── User ─────────────────────────────────────────────────────────────────────
@@ -29,6 +31,7 @@ export interface IUser {
   email:     string;
   password:  string;   // bcrypt hash — never plain text
   role:      UserRole;
+  isActive?: boolean;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -80,6 +83,30 @@ export type {
   AppointmentStatus,
   AppointmentStatusUpdateInput,
 } from "@/types/appointment";
+export type {
+  DepartmentResponse,
+  StaffProfileResponse,
+  StaffCreateInput,
+  StaffUpdateInput,
+  UserAccountCreateInput,
+} from "@/types/staff";
+export type {
+  MedicineResponse,
+  MedicineCreateInput,
+  MedicineUpdateInput,
+  InventoryAdjustmentInput,
+  PrescriptionForDispensing,
+  DispenseInput,
+  DispenseResponse,
+} from "@/types/pharmacy";
+export type {
+  LaboratoryTestResponse,
+  LaboratoryRequestResponse,
+  LaboratoryRequestCreateInput,
+  LaboratoryStatusUpdateInput,
+  LaboratoryResultInput,
+  LaboratoryAmendmentInput,
+} from "@/types/laboratory";
 
 // ─── API ──────────────────────────────────────────────────────────────────────
 

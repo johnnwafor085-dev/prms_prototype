@@ -11,6 +11,8 @@ import { verifyToken } from "@/lib/jwt";
 import { UserRole } from "@/types";
 import { AUTH_COOKIE_NAME } from "@/utils/constants";
 import DashboardShell from "@/components/layout/DashboardShell";
+import { getCurrentUser } from "@/lib/currentUser";
+import { redirect } from "next/navigation";
 
 export default async function DashboardLayout({
   children,
@@ -20,10 +22,11 @@ export default async function DashboardLayout({
   const cookieStore = await cookies();
   const token = cookieStore.get(AUTH_COOKIE_NAME)?.value ?? "";
   const tokenResult = await verifyToken(token);
-  const userRole = tokenResult.valid
-    ? tokenResult.payload.role
-    : UserRole.RECEPTIONIST;
-  const userEmail = tokenResult.valid ? tokenResult.payload.email : "";
+  if (!tokenResult.valid) redirect("/login");
+  const user = await getCurrentUser(tokenResult.payload.userId);
+  if (!user) redirect("/login");
+  const userRole = user.role ?? UserRole.RECEPTIONIST;
+  const userEmail = user.email;
 
   return (
     <DashboardShell userRole={userRole} userEmail={userEmail}>

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { extractTokenFromCookie, verifyToken } from "@/lib/jwt";
 import { UserRole } from "@/types";
 import { errorResponse } from "@/utils/apiResponse";
+import { getCurrentUser } from "@/lib/currentUser";
 
 export type AppointmentOperation =
   | "list"
@@ -30,7 +31,8 @@ const OPERATION_ROLES: Record<AppointmentOperation, readonly UserRole[]> = {
 };
 
 export async function authenticateAppointmentRequest(
-  request: NextRequest
+  request: NextRequest,
+  operation?: AppointmentOperation
 ): Promise<AppointmentAuthentication> {
   const token = extractTokenFromCookie(request.headers.get("cookie"));
   if (!token) {
@@ -48,11 +50,35 @@ export async function authenticateAppointmentRequest(
     };
   }
 
+  if (
+    operation &&
+    !OPERATION_ROLES[operation].includes(verification.payload.role)
+  ) {
+    return {
+      authorized: false,
+      response: errorResponse("You are not authorized to perform this operation.", 403),
+    };
+  }
+
+  const user = await getCurrentUser(verification.payload.userId);
+  if (!user) {
+    return {
+      authorized: false,
+      response: errorResponse("Authentication is required.", 401),
+    };
+  }
+  if (operation && !OPERATION_ROLES[operation].includes(user.role)) {
+    return {
+      authorized: false,
+      response: errorResponse("You are not authorized to perform this operation.", 403),
+    };
+  }
+
   return {
     authorized: true,
     actor: {
-      userId: verification.payload.userId,
-      role: verification.payload.role,
+      userId: user.userId,
+      role: user.role,
     },
   };
 }

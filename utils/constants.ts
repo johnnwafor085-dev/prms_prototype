@@ -12,6 +12,9 @@ export const PROTECTED_ROUTES = [
   "/dashboard",
   "/api/patients",
   "/api/appointments",
+  "/api/admin",
+  "/api/pharmacy",
+  "/api/laboratory",
 ];
 
 /** Redirect targets. */
@@ -24,6 +27,14 @@ export const COLLECTIONS = {
   PATIENTS:            "patients",
   CLINICAL_ENCOUNTERS: "clinical_encounters",
   APPOINTMENTS:        "appointments",
+  STAFF:               "staff_profiles",
+  DEPARTMENTS:         "departments",
+  HOSPITAL_SETTINGS:   "hospital_settings",
+  MEDICINES:           "medicines",
+  INVENTORY_MOVEMENTS: "inventory_movements",
+  DISPENSES:           "dispenses",
+  LABORATORY_TESTS:    "laboratory_tests",
+  LABORATORY_REQUESTS: "laboratory_requests",
 } as const;
 
 /** Patient ID prefix for generated IDs. */

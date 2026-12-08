@@ -55,6 +55,7 @@ export interface ClinicalUserReference {
   id: string;
   username: string;
   role: UserRole;
+  isActive?: boolean;
 }
 
 export interface ClinicalEncounterRecord {
@@ -127,11 +128,16 @@ const mongoStore: ClinicalEncounterStore = {
   async findUserById(userId) {
     if (!Types.ObjectId.isValid(userId)) return null;
     const user = await UserModel.findById(userId)
-      .select("_id username role")
-      .lean<{ _id: Types.ObjectId; username: string; role: UserRole }>()
+      .select("_id username role isActive")
+      .lean<{ _id: Types.ObjectId; username: string; role: UserRole; isActive?: boolean }>()
       .exec();
     if (!user) return null;
-    return { id: String(user._id), username: user.username, role: user.role };
+    return {
+      id: String(user._id),
+      username: user.username,
+      role: user.role,
+      isActive: user.isActive,
+    };
   },
 
   async createTransactional({ patientId, actor, encounterDate }) {
@@ -156,13 +162,14 @@ const mongoStore: ClinicalEncounterStore = {
           return;
         }
         const doctor = await UserModel.findById(actor.userId)
-          .select("_id username role")
+          .select("_id username role isActive")
           .session(session)
-          .lean<{ _id: Types.ObjectId; username: string; role: UserRole }>()
+          .lean<{ _id: Types.ObjectId; username: string; role: UserRole; isActive?: boolean }>()
           .exec();
         if (
           !doctor ||
           doctor.role !== UserRole.DOCTOR ||
+          doctor.isActive === false ||
           actor.role !== UserRole.DOCTOR
         ) {
           outcome = { kind: "FORBIDDEN" };
@@ -400,7 +407,7 @@ async function findAuthorizedUser(
   store: ClinicalEncounterStore
 ): Promise<ClinicalUserReference | null> {
   const user = await store.findUserById(actor.userId);
-  if (!user || user.role !== actor.role) return null;
+  if (!user || user.role !== actor.role || user.isActive === false) return null;
   return user;
 }
 
