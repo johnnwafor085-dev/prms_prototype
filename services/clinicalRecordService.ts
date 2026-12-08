@@ -7,6 +7,7 @@ import {
 import { connectToDatabase } from "@/lib/mongodb";
 import { ClinicalEncounterActor } from "@/lib/clinicalEncounterAuthorization";
 import ClinicalEncounterModel from "@/models/ClinicalEncounter";
+import PatientModel from "@/models/Patient";
 import UserModel from "@/models/User";
 import { UserRole } from "@/types";
 import {
@@ -15,6 +16,9 @@ import {
   ClinicalEncounterIdSchema,
   ClinicalEncounterStatus,
   ClinicalRecordResponse,
+  ClinicalHistoryEncounterResponse,
+  ClinicalHistoryResponse,
+  ClinicalEncounterListQuerySchema,
   ConsultationNoteIdSchema,
   DiagnosisCreateSchema,
   DiagnosisCreateInput,
@@ -28,6 +32,12 @@ import {
   TreatmentPlanCreateInput,
   TreatmentPlanUpdateSchema,
   TreatmentPlanUpdateInput,
+  PrescriptionCreateSchema,
+  PrescriptionCreateInput,
+  PrescriptionIdSchema,
+  PrescriptionUpdateSchema,
+  PrescriptionUpdateInput,
+  PrescriptionContentSchema,
   ClinicalAmendmentSchema,
   DiagnosisContentSchema,
   DiagnosisIdSchema,
@@ -79,6 +89,19 @@ export interface StoredTreatmentPlan extends StoredAuthorship {
   reviewDate?: Date | string;
 }
 
+export interface StoredPrescription extends StoredAuthorship {
+  prescriptionId: string;
+  medicationName: string;
+  strength?: string;
+  dosage: string;
+  route: ClinicalRecordResponse["prescriptions"][number]["route"];
+  frequency: ClinicalRecordResponse["prescriptions"][number]["frequency"];
+  durationDays?: number;
+  quantity?: number;
+  instructions?: string;
+  prescribedByName: string;
+}
+
 export interface StoredAmendment {
   amendmentId: string;
   targetType: ClinicalAmendmentInput["targetType"];
@@ -97,7 +120,16 @@ export interface ClinicalRecordSnapshot {
   diagnoses: StoredDiagnosis[];
   consultationNotes: StoredConsultationNote[];
   treatmentPlans: StoredTreatmentPlan[];
+  prescriptions: StoredPrescription[];
   amendments: StoredAmendment[];
+}
+
+export interface ClinicalHistorySnapshot extends ClinicalRecordSnapshot {
+  patientObjectId: string;
+  encounterDate: Date | string;
+  attendingDoctorName: string;
+  createdAt: Date | string;
+  updatedAt: Date | string;
 }
 
 export interface ClinicalUser {
@@ -153,6 +185,19 @@ export type ClinicalMutation =
       updatedAt: Date;
     }
   | {
+      kind: "addPrescription";
+      entry: Omit<StoredPrescription, keyof StoredAuthorship> &
+        NewAuthoredEntry & { prescribedBy: string };
+    }
+  | {
+      kind: "updatePrescription";
+      prescriptionId: string;
+      patch: Omit<PrescriptionUpdateInput, "expectedRevision">;
+      updatedBy: string;
+      updatedByName: string;
+      updatedAt: Date;
+    }
+  | {
       kind: "appendAmendment";
       amendment: Omit<ClinicalAmendmentInput, "expectedRevision"> & {
         amendmentId: string;
@@ -166,6 +211,11 @@ export interface ClinicalRecordStore {
   connect(): Promise<void>;
   findUserById(userId: string): Promise<ClinicalUser | null>;
   findRecord(encounterId: string): Promise<ClinicalRecordSnapshot | null>;
+  findPatientObjectIdByPatientId(patientId: string): Promise<string | null>;
+  listRecordsForPatient(
+    patientObjectId: string,
+    attendingDoctorId?: string
+  ): Promise<ClinicalHistorySnapshot[]>;
   mutate(input: {
     encounterId: string;
     authorId: string;
@@ -182,7 +232,12 @@ interface LeanClinicalRecord {
   diagnoses?: StoredDiagnosis[];
   consultationNotes?: StoredConsultationNote[];
   treatmentPlans?: StoredTreatmentPlan[];
+  prescriptions?: StoredPrescription[];
   amendments?: StoredAmendment[];
+  patient?: Types.ObjectId;
+  encounterDate?: Date;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 const mongoStore: ClinicalRecordStore = {
@@ -204,11 +259,58 @@ const mongoStore: ClinicalRecordStore = {
   async findRecord(encounterId) {
     const record = await ClinicalEncounterModel.findOne({ encounterId })
       .select(
-        "encounterId attendingDoctor status revision diagnoses consultationNotes treatmentPlans amendments"
+        "encounterId attendingDoctor status revision diagnoses consultationNotes treatmentPlans prescriptions amendments"
       )
       .lean<LeanClinicalRecord>()
       .exec();
     return record ? normalizeSnapshot(record) : null;
+  },
+
+  async findPatientObjectIdByPatientId(patientId) {
+    const patient = await PatientModel.findOne({ patientId })
+      .select("_id")
+      .lean<{ _id: Types.ObjectId }>()
+      .exec();
+    return patient ? String(patient._id) : null;
+  },
+
+  async listRecordsForPatient(patientObjectId, attendingDoctorId) {
+    const filter: Record<string, Types.ObjectId> = {
+      patient: new Types.ObjectId(patientObjectId),
+    };
+    if (attendingDoctorId) {
+      filter.attendingDoctor = new Types.ObjectId(attendingDoctorId);
+    }
+    const records = await ClinicalEncounterModel.find(filter)
+      .select(
+        "encounterId attendingDoctor status revision diagnoses consultationNotes treatmentPlans prescriptions amendments encounterDate createdAt updatedAt"
+      )
+      .sort({ encounterDate: -1, createdAt: -1 })
+      .lean<LeanClinicalRecord[]>()
+      .exec();
+    const doctorIds = [...new Set(records.map((record) => String(record.attendingDoctor)))];
+    const doctors = await UserModel.find({ _id: { $in: doctorIds } })
+      .select("_id username")
+      .lean<{ _id: Types.ObjectId; username: string }[]>()
+      .exec();
+    const doctorNames = new Map(
+      doctors.map((doctor) => [String(doctor._id), doctor.username])
+    );
+
+    return records.map((record) => {
+      const attendingDoctorName = doctorNames.get(String(record.attendingDoctor));
+      if (!attendingDoctorName || !record.encounterDate || !record.createdAt || !record.updatedAt) {
+        throw new Error("Clinical history references incomplete encounter data.");
+      }
+      return {
+        ...normalizeSnapshot(record),
+        patientObjectId,
+        encounterDate: record.encounterDate,
+        attendingDoctorName,
+        createdAt: record.createdAt,
+        updatedAt: record.updatedAt,
+      };
+    });
   },
 
   async mutate({ encounterId, authorId, expectedRevision, mutation }) {
@@ -286,6 +388,32 @@ const mongoStore: ClinicalRecordStore = {
           dateField: "reviewDate",
         });
         break;
+      case "addPrescription": {
+        filter.status = { $in: ["Draft", "In Progress"] };
+        const { prescribedBy, ...entry } = mutation.entry;
+        update.$push = {
+          prescriptions: {
+            ...toMongoAuthoredEntry(entry),
+            prescribedBy: new Types.ObjectId(prescribedBy),
+          },
+        };
+        break;
+      }
+      case "updatePrescription":
+        filter.status = { $in: ["Draft", "In Progress"] };
+        filter.prescriptions = {
+          $elemMatch: { prescriptionId: mutation.prescriptionId },
+        };
+        applyEntryUpdate({
+          set,
+          arrayFilters,
+          path: "prescriptions",
+          idField: "prescriptionId",
+          id: mutation.prescriptionId,
+          patch: mutation.patch,
+          metadata: mutation,
+        });
+        break;
       case "appendAmendment":
         filter.status = "Completed";
         filter[amendmentTargetArray(mutation.amendment.targetType)] = {
@@ -314,7 +442,7 @@ const mongoStore: ClinicalRecordStore = {
       }
     )
       .select(
-        "encounterId attendingDoctor status revision diagnoses consultationNotes treatmentPlans amendments"
+        "encounterId attendingDoctor status revision diagnoses consultationNotes treatmentPlans prescriptions amendments"
       )
       .lean<LeanClinicalRecord>()
       .exec();
@@ -331,6 +459,7 @@ function normalizeSnapshot(record: LeanClinicalRecord): ClinicalRecordSnapshot {
     diagnoses: record.diagnoses ?? [],
     consultationNotes: record.consultationNotes ?? [],
     treatmentPlans: record.treatmentPlans ?? [],
+    prescriptions: record.prescriptions ?? [],
     amendments: record.amendments ?? [],
   };
 }
@@ -435,6 +564,8 @@ function amendmentTargetArray(targetType: ClinicalAmendmentInput["targetType"]):
       return "consultationNotes";
     case "TreatmentPlan":
       return "treatmentPlans";
+    case "Prescription":
+      return "prescriptions";
   }
 }
 
@@ -448,6 +579,8 @@ function amendmentTargetIdField(
       return "noteId";
     case "TreatmentPlan":
       return "planId";
+    case "Prescription":
+      return "prescriptionId";
   }
 }
 
@@ -512,6 +645,25 @@ function toResponse(record: ClinicalRecordSnapshot): ClinicalRecordResponse {
       createdAt: isoDate(entry.createdAt),
       updatedAt: isoDate(entry.updatedAt),
     })),
+    prescriptions: record.prescriptions.map((entry) => ({
+      prescriptionId: entry.prescriptionId,
+      medicationName: entry.medicationName,
+      ...(entry.strength !== undefined ? { strength: entry.strength } : {}),
+      dosage: entry.dosage,
+      route: entry.route,
+      frequency: entry.frequency,
+      ...(entry.durationDays !== undefined
+        ? { durationDays: entry.durationDays }
+        : {}),
+      ...(entry.quantity !== undefined ? { quantity: entry.quantity } : {}),
+      ...(entry.instructions !== undefined
+        ? { instructions: entry.instructions }
+        : {}),
+      prescribedByName: entry.prescribedByName,
+      authorName: entry.createdByName,
+      createdAt: isoDate(entry.createdAt),
+      updatedAt: isoDate(entry.updatedAt),
+    })),
     amendments,
   };
 }
@@ -551,6 +703,15 @@ function toAmendmentResponse(
       return {
         ...common,
         targetType: "TreatmentPlan",
+        correctedContent: parsed.data,
+      };
+    }
+    case "Prescription": {
+      const parsed = PrescriptionContentSchema.safeParse(amendment.correctedContent);
+      if (!parsed.success) throw new Error("Stored prescription amendment is invalid.");
+      return {
+        ...common,
+        targetType: "Prescription",
         correctedContent: parsed.data,
       };
     }
@@ -738,6 +899,14 @@ function validateMutationEntryTarget(
     return failure("NOT_FOUND", "Treatment plan not found.");
   }
   if (
+    mutation.kind === "updatePrescription" &&
+    !record.prescriptions.some(
+      (entry) => entry.prescriptionId === mutation.prescriptionId
+    )
+  ) {
+    return failure("NOT_FOUND", "Prescription not found.");
+  }
+  if (
     mutation.kind === "appendAmendment" &&
     !hasAmendmentTarget(record, mutation.amendment)
   ) {
@@ -757,6 +926,10 @@ function hasAmendmentTarget(
       return record.consultationNotes.some((entry) => entry.noteId === amendment.targetId);
     case "TreatmentPlan":
       return record.treatmentPlans.some((entry) => entry.planId === amendment.targetId);
+    case "Prescription":
+      return record.prescriptions.some(
+        (entry) => entry.prescriptionId === amendment.targetId
+      );
   }
 }
 
@@ -811,6 +984,91 @@ export async function getClinicalRecord(
   } catch (error) {
     console.error("[getClinicalRecord]", error);
     return failure("SERVER_ERROR", "Unable to retrieve the clinical record.");
+  }
+}
+
+export type ClinicalHistoryResult =
+  | { success: true; history: ClinicalHistoryResponse }
+  | {
+      success: false;
+      reason: ClinicalEncounterFailureReason;
+      message: string;
+      fieldErrors?: Record<string, string[]>;
+    };
+
+function clinicalHistoryFailure(
+  reason: ClinicalEncounterFailureReason,
+  message: string,
+  fieldErrors?: Record<string, string[]>
+): ClinicalHistoryResult {
+  return { success: false, reason, message, fieldErrors };
+}
+
+function toClinicalHistoryEncounter(
+  record: ClinicalHistorySnapshot,
+  patientId: string
+): ClinicalHistoryEncounterResponse {
+  return {
+    ...toResponse(record),
+    patientId,
+    encounterDate: dateOnly(record.encounterDate),
+    attendingDoctorName: record.attendingDoctorName,
+    createdAt: isoDate(record.createdAt),
+    updatedAt: isoDate(record.updatedAt),
+  };
+}
+
+export async function getPatientClinicalHistory(
+  patientId: string,
+  actor: ClinicalEncounterActor,
+  store: ClinicalRecordStore = mongoStore
+): Promise<ClinicalHistoryResult> {
+  if (actor.role !== UserRole.DOCTOR && actor.role !== UserRole.ADMIN) {
+    return clinicalHistoryFailure(
+      "FORBIDDEN",
+      "You are not authorized to view clinical history."
+    );
+  }
+  const parsedPatientId = ClinicalEncounterListQuerySchema.safeParse({ patientId });
+  if (!parsedPatientId.success) {
+    return clinicalHistoryFailure(
+      "VALIDATION",
+      "Patient ID is invalid.",
+      validationErrors(parsedPatientId.error.issues)
+    );
+  }
+
+  try {
+    await store.connect();
+    const user = await store.findUserById(actor.userId);
+    if (!user || user.role !== actor.role) {
+      return clinicalHistoryFailure("FORBIDDEN", "Your account is not authorized.");
+    }
+    const patientObjectId = await store.findPatientObjectIdByPatientId(patientId);
+    if (!patientObjectId) {
+      return clinicalHistoryFailure("NOT_FOUND", "Patient not found.");
+    }
+    const records = await store.listRecordsForPatient(
+      patientObjectId,
+      actor.role === UserRole.DOCTOR ? user.id : undefined
+    );
+    if (records.some((record) => record.revision === undefined)) {
+      return clinicalHistoryFailure(
+        "MIGRATION_REQUIRED",
+        "Clinical Encounter revision migration is required before history can be read."
+      );
+    }
+    const encounters = records
+      .sort(
+        (left, right) =>
+          new Date(right.encounterDate).getTime() -
+          new Date(left.encounterDate).getTime()
+      )
+      .map((record) => toClinicalHistoryEncounter(record, patientId));
+    return { success: true, history: { patientId, encounters } };
+  } catch (error) {
+    console.error("[getPatientClinicalHistory]", error);
+    return clinicalHistoryFailure("SERVER_ERROR", "Unable to retrieve clinical history.");
   }
 }
 
@@ -992,6 +1250,69 @@ export function updateTreatmentPlan(
       return {
         kind: "updateTreatmentPlan",
         planId,
+        patch,
+        updatedBy: user.id,
+        updatedByName: user.username,
+        updatedAt: new Date(),
+      };
+    }
+  );
+}
+
+export function addPrescription(
+  encounterId: string,
+  input: unknown,
+  actor: ClinicalEncounterActor,
+  store: ClinicalRecordStore = mongoStore
+): Promise<ClinicalRecordResult> {
+  return writeValidated<PrescriptionCreateInput>(
+    PrescriptionCreateSchema,
+    input,
+    encounterId,
+    actor,
+    store,
+    "Open",
+    (data, user) => {
+      const now = new Date();
+      const { expectedRevision: _expectedRevision, ...content } = data;
+      void _expectedRevision;
+      return {
+        kind: "addPrescription",
+        entry: {
+          prescriptionId: withNewId("RX"),
+          ...content,
+          prescribedBy: user.id,
+          prescribedByName: user.username,
+          ...authoredFields(user, now),
+        },
+      };
+    }
+  );
+}
+
+export function updatePrescription(
+  encounterId: string,
+  prescriptionId: string,
+  input: unknown,
+  actor: ClinicalEncounterActor,
+  store: ClinicalRecordStore = mongoStore
+): Promise<ClinicalRecordResult> {
+  if (!PrescriptionIdSchema.safeParse(prescriptionId).success) {
+    return Promise.resolve(failure("VALIDATION", "Prescription ID is invalid."));
+  }
+  return writeValidated<PrescriptionUpdateInput>(
+    PrescriptionUpdateSchema,
+    input,
+    encounterId,
+    actor,
+    store,
+    "Open",
+    (data, user) => {
+      const { expectedRevision: _expectedRevision, ...patch } = data;
+      void _expectedRevision;
+      return {
+        kind: "updatePrescription",
+        prescriptionId,
         patch,
         updatedBy: user.id,
         updatedByName: user.username,

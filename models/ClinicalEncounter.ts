@@ -4,6 +4,9 @@ import {
   ConsultationNoteContentSchema,
   DiagnosisContentSchema,
   ClinicalEncounterStatus,
+  PRESCRIPTION_FREQUENCY_VALUES,
+  PRESCRIPTION_ROUTE_VALUES,
+  PrescriptionContentSchema,
   TreatmentPlanContentSchema,
 } from "@/types/clinicalEncounter";
 import { COLLECTIONS } from "@/utils/constants";
@@ -18,6 +21,7 @@ export interface IClinicalEncounterDocument extends Document {
   diagnoses: Types.DocumentArray<DiagnosisDocument>;
   consultationNotes: Types.DocumentArray<ConsultationNoteDocument>;
   treatmentPlans: Types.DocumentArray<TreatmentPlanDocument>;
+  prescriptions: Types.DocumentArray<PrescriptionDocument>;
   amendments: Types.DocumentArray<AmendmentDocument>;
   createdAt: Date;
   updatedAt: Date;
@@ -58,9 +62,23 @@ interface TreatmentPlanDocument extends AuthoredClinicalEntry {
   reviewDate?: Date;
 }
 
+interface PrescriptionDocument extends AuthoredClinicalEntry {
+  prescriptionId: string;
+  medicationName: string;
+  strength?: string;
+  dosage: string;
+  route: (typeof PRESCRIPTION_ROUTE_VALUES)[number];
+  frequency: (typeof PRESCRIPTION_FREQUENCY_VALUES)[number];
+  durationDays?: number;
+  quantity?: number;
+  instructions?: string;
+  prescribedBy: Types.ObjectId;
+  prescribedByName: string;
+}
+
 interface AmendmentDocument {
   amendmentId: string;
-  targetType: "Diagnosis" | "ConsultationNote" | "TreatmentPlan";
+  targetType: "Diagnosis" | "ConsultationNote" | "TreatmentPlan" | "Prescription";
   targetId: string;
   reason: string;
   correctedContent: unknown;
@@ -138,13 +156,42 @@ const TreatmentPlanSchema = new Schema<TreatmentPlanDocument>(
   { _id: false, id: false, strict: "throw" }
 );
 
+const PrescriptionSchema = new Schema<PrescriptionDocument>(
+  {
+    prescriptionId: { type: String, required: true, immutable: true, maxlength: 64 },
+    medicationName: { type: String, required: true, trim: true, minlength: 1, maxlength: 200 },
+    strength: { type: String, trim: true, minlength: 1, maxlength: 100 },
+    dosage: { type: String, required: true, trim: true, minlength: 1, maxlength: 200 },
+    route: { type: String, required: true, enum: PRESCRIPTION_ROUTE_VALUES },
+    frequency: { type: String, required: true, enum: PRESCRIPTION_FREQUENCY_VALUES },
+    durationDays: { type: Number, min: 1, max: 3_650, validate: Number.isInteger },
+    quantity: { type: Number, min: Number.EPSILON, max: 10_000 },
+    instructions: { type: String, trim: true, maxlength: 2_000 },
+    prescribedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      immutable: true,
+    },
+    prescribedByName: {
+      type: String,
+      required: true,
+      immutable: true,
+      trim: true,
+      maxlength: 120,
+    },
+    ...authoredEntryFields,
+  },
+  { _id: false, id: false, strict: "throw" }
+);
+
 const AmendmentSchema = new Schema<AmendmentDocument>(
   {
     amendmentId: { type: String, required: true, immutable: true, maxlength: 64 },
     targetType: {
       type: String,
       required: true,
-      enum: ["Diagnosis", "ConsultationNote", "TreatmentPlan"],
+      enum: ["Diagnosis", "ConsultationNote", "TreatmentPlan", "Prescription"],
     },
     targetId: { type: String, required: true, maxlength: 64 },
     reason: { type: String, required: true, trim: true, minlength: 1, maxlength: 1_000 },
@@ -160,6 +207,8 @@ const AmendmentSchema = new Schema<AmendmentDocument>(
               return ConsultationNoteContentSchema.safeParse(value).success;
             case "TreatmentPlan":
               return TreatmentPlanContentSchema.safeParse(value).success;
+            case "Prescription":
+              return PrescriptionContentSchema.safeParse(value).success;
             default:
               return false;
           }
@@ -218,6 +267,7 @@ const ClinicalEncounterSchema = new Schema<IClinicalEncounterDocument>(
     diagnoses: { type: [DiagnosisSchema], default: [] },
     consultationNotes: { type: [ConsultationNoteSchema], default: [] },
     treatmentPlans: { type: [TreatmentPlanSchema], default: [] },
+    prescriptions: { type: [PrescriptionSchema], default: [] },
     amendments: { type: [AmendmentSchema], default: [] },
   },
   {

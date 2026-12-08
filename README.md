@@ -153,10 +153,49 @@ The clinical-record endpoints are:
 - `POST /api/clinical-encounters/[encounterId]/treatment-plans`
 - `PATCH /api/clinical-encounters/[encounterId]/treatment-plans/[planId]`
 - `POST /api/clinical-encounters/[encounterId]/amendments`
+- `POST /api/clinical-encounters/[encounterId]/prescriptions`
+- `PATCH /api/clinical-encounters/[encounterId]/prescriptions/[prescriptionId]`
+- `GET /api/patients/[patientId]/clinical-history`
 
 The existing encounter `PUT` operation also requires `expectedRevision` for
 date changes and lifecycle transitions. Clinical DTOs omit MongoDB internals,
 Patient write-fence values, and user identifiers.
+
+#### Prescriptions and Clinical History
+
+Prescriptions are embedded in their Clinical Encounter and include a required
+medication name, dosage, route, and frequency. Strength, duration in days,
+quantity, and instructions are optional when they are not applicable. Inputs
+are trimmed, bounded, and validated; duration and quantity must be positive
+when supplied. Route and frequency use the controlled values in the shared
+TypeScript/Zod contract. The Doctor is derived from the authenticated user,
+not the request. Prescriptions may be created or updated only by the owning
+Doctor while the encounter is Draft or In Progress, with the current
+`expectedRevision`. Updates increment the revision exactly once.
+
+Completed prescriptions are not edited in place. The original authoring Doctor
+may append a typed, reason-required Prescription amendment to a completed
+encounter; the original prescription and prior amendments remain unchanged.
+Administrators can read prescriptions and history but cannot modify them.
+Receptionists cannot access clinical records.
+
+Clinical history is a read-only projection of Clinical Encounter documents,
+not a separate collection. It is returned newest encounter first and includes
+encounter status/date, attending Doctor, diagnoses, consultation notes,
+treatment plans, prescriptions, and append-only amendments. Doctors see only
+encounters they own; Administrators can read all encounters for the patient.
+Receptionists are denied access. The patient-detail clinical workflow renders
+history as expandable, read-only encounter sections with loading, error, and
+empty states. This feature records user-entered prescription information only;
+it does not provide dosing recommendations, drug-catalogue validation,
+dispensing, or external healthcare integration.
+
+The Sprint 6 suite covers prescription contracts, persistence validation,
+revision updates, ownership and role restrictions, append-only amendment
+behavior, clinical-history sorting/filtering, and protected route boundaries.
+Run `npm test` and `npm run test:sprint6`; live database scenarios require the
+explicit test-only `MONGODB_TEST_URI` and are run with
+`npm run test:sprint6:integration`.
 
 #### Revision migration
 

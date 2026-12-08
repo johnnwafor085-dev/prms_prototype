@@ -22,6 +22,32 @@ export const ConsultationNoteIdSchema = z
   .string()
   .regex(/^NOTE-[A-Za-z0-9_-]{12}$/);
 export const TreatmentPlanIdSchema = z.string().regex(/^PLAN-[A-Za-z0-9_-]{12}$/);
+export const PrescriptionIdSchema = z.string().regex(/^RX-[A-Za-z0-9_-]{12}$/);
+
+export const PRESCRIPTION_ROUTE_VALUES = [
+  "Oral",
+  "Injection",
+  "Topical",
+  "Inhaled",
+  "Ophthalmic",
+  "Otic",
+  "Rectal",
+  "Other",
+] as const;
+
+export const PRESCRIPTION_FREQUENCY_VALUES = [
+  "Once",
+  "Once daily",
+  "Twice daily",
+  "Three times daily",
+  "Four times daily",
+  "Every 4 hours",
+  "Every 6 hours",
+  "Every 8 hours",
+  "Every 12 hours",
+  "As needed",
+  "Other",
+] as const;
 
 const encounterDateSchema = z
   .string()
@@ -168,6 +194,46 @@ export const TreatmentPlanContentSchema = z
   .object(treatmentPlanFields)
   .strict();
 
+const prescriptionFields = {
+  medicationName: requiredText(200),
+  strength: optionalText(100),
+  dosage: requiredText(200),
+  route: z.enum(PRESCRIPTION_ROUTE_VALUES),
+  frequency: z.enum(PRESCRIPTION_FREQUENCY_VALUES),
+  durationDays: z.number().int().min(1).max(3_650).optional(),
+  quantity: z.number().positive().max(10_000).optional(),
+  instructions: optionalText(2_000),
+};
+
+export const PrescriptionContentSchema = z
+  .object(prescriptionFields)
+  .strict();
+
+export const PrescriptionCreateSchema = z
+  .object({
+    expectedRevision: EXPECTED_REVISION_SCHEMA,
+    ...prescriptionFields,
+  })
+  .strict();
+
+export const PrescriptionUpdateSchema = z
+  .object({
+    expectedRevision: EXPECTED_REVISION_SCHEMA,
+    medicationName: requiredText(200).optional(),
+    strength: optionalText(100),
+    dosage: requiredText(200).optional(),
+    route: z.enum(PRESCRIPTION_ROUTE_VALUES).optional(),
+    frequency: z.enum(PRESCRIPTION_FREQUENCY_VALUES).optional(),
+    durationDays: z.number().int().min(1).max(3_650).optional(),
+    quantity: z.number().positive().max(10_000).optional(),
+    instructions: optionalText(2_000),
+  })
+  .strict()
+  .refine(
+    (value) => Object.keys(value).some((key) => key !== "expectedRevision"),
+    { message: "At least one prescription field is required." }
+  );
+
 export const TreatmentPlanCreateSchema = z
   .object({
     expectedRevision: EXPECTED_REVISION_SCHEMA,
@@ -219,6 +285,15 @@ export const ClinicalAmendmentSchema = z.discriminatedUnion("targetType", [
       correctedContent: TreatmentPlanContentSchema,
     })
     .strict(),
+  z
+    .object({
+      expectedRevision: EXPECTED_REVISION_SCHEMA,
+      targetType: z.literal("Prescription"),
+      targetId: PrescriptionIdSchema,
+      reason: amendmentReasonSchema,
+      correctedContent: PrescriptionContentSchema,
+    })
+    .strict(),
 ]);
 
 export type ClinicalAmendmentInput = z.infer<typeof ClinicalAmendmentSchema>;
@@ -232,6 +307,8 @@ export type ConsultationNoteUpdateInput = z.infer<
 >;
 export type TreatmentPlanCreateInput = z.infer<typeof TreatmentPlanCreateSchema>;
 export type TreatmentPlanUpdateInput = z.infer<typeof TreatmentPlanUpdateSchema>;
+export type PrescriptionCreateInput = z.infer<typeof PrescriptionCreateSchema>;
+export type PrescriptionUpdateInput = z.infer<typeof PrescriptionUpdateSchema>;
 
 export interface ClinicalEntryAuthor {
   authorName: string;
@@ -265,6 +342,19 @@ export interface TreatmentPlanResponse extends ClinicalEntryAuthor {
   reviewDate?: string;
 }
 
+export interface PrescriptionResponse extends ClinicalEntryAuthor {
+  prescriptionId: string;
+  medicationName: string;
+  strength?: string;
+  dosage: string;
+  route: (typeof PRESCRIPTION_ROUTE_VALUES)[number];
+  frequency: (typeof PRESCRIPTION_FREQUENCY_VALUES)[number];
+  durationDays?: number;
+  quantity?: number;
+  instructions?: string;
+  prescribedByName: string;
+}
+
 interface ClinicalAmendmentResponseBase {
   amendmentId: string;
   targetId: string;
@@ -285,6 +375,10 @@ export type ClinicalAmendmentResponse =
   | (ClinicalAmendmentResponseBase & {
       targetType: "TreatmentPlan";
       correctedContent: z.infer<typeof TreatmentPlanContentSchema>;
+    })
+  | (ClinicalAmendmentResponseBase & {
+      targetType: "Prescription";
+      correctedContent: z.infer<typeof PrescriptionContentSchema>;
     });
 
 export interface ClinicalRecordResponse {
@@ -294,7 +388,21 @@ export interface ClinicalRecordResponse {
   diagnoses: DiagnosisResponse[];
   consultationNotes: ConsultationNoteResponse[];
   treatmentPlans: TreatmentPlanResponse[];
+  prescriptions: PrescriptionResponse[];
   amendments: ClinicalAmendmentResponse[];
+}
+
+export interface ClinicalHistoryEncounterResponse extends ClinicalRecordResponse {
+  patientId: string;
+  encounterDate: string;
+  attendingDoctorName: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ClinicalHistoryResponse {
+  patientId: string;
+  encounters: ClinicalHistoryEncounterResponse[];
 }
 
 export interface ClinicalEncounterResponse {

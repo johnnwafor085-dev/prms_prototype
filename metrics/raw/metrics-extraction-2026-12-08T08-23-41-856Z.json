@@ -1,0 +1,3178 @@
+{
+  "results": [
+    {
+      "file": "app\\api\\patients\\route.ts",
+      "function": "POST",
+      "cyclomatic": 5,
+      "halsteadVolume": 681.37,
+      "halsteadDifficulty": 10.5,
+      "halsteadEffort": 7154.34
+    },
+    {
+      "file": "app\\api\\patients\\route.ts",
+      "function": "<anon method-1>",
+      "cyclomatic": 1,
+      "halsteadVolume": 24,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 48
+    },
+    {
+      "file": "app\\api\\patients\\route.ts",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 30.88,
+      "halsteadDifficulty": 1.88,
+      "halsteadEffort": 57.9
+    },
+    {
+      "file": "app\\api\\patients\\[patientId]\\route.ts",
+      "function": "GET",
+      "cyclomatic": 4,
+      "halsteadVolume": 404.09,
+      "halsteadDifficulty": 8.15,
+      "halsteadEffort": 3292.59
+    },
+    {
+      "file": "app\\api\\patients\\[patientId]\\route.ts",
+      "function": "PUT",
+      "cyclomatic": 10,
+      "halsteadVolume": 1143.85,
+      "halsteadDifficulty": 16.3,
+      "halsteadEffort": 18646.96
+    },
+    {
+      "file": "app\\api\\patients\\[patientId]\\route.ts",
+      "function": "<anon method-1>",
+      "cyclomatic": 1,
+      "halsteadVolume": 24,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 48
+    },
+    {
+      "file": "app\\api\\patients\\[patientId]\\route.ts",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 30.88,
+      "halsteadDifficulty": 1.88,
+      "halsteadEffort": 57.9
+    },
+    {
+      "file": "app\\api\\patients\\[patientId]\\route.ts",
+      "function": "DELETE",
+      "cyclomatic": 3,
+      "halsteadVolume": 345.95,
+      "halsteadDifficulty": 9.82,
+      "halsteadEffort": 3396.57
+    },
+    {
+      "file": "app\\api\\patients\\search\\route.ts",
+      "function": "GET",
+      "cyclomatic": 7,
+      "halsteadVolume": 1231.78,
+      "halsteadDifficulty": 15.16,
+      "halsteadEffort": 18671.12
+    },
+    {
+      "file": "app\\api\\patients\\report\\route.ts",
+      "function": "GET",
+      "cyclomatic": 2,
+      "halsteadVolume": 162.85,
+      "halsteadDifficulty": 5.33,
+      "halsteadEffort": 868.52
+    },
+    {
+      "file": "app\\api\\clinical-encounters\\route.ts",
+      "function": "GET",
+      "cyclomatic": 5,
+      "halsteadVolume": 591.02,
+      "halsteadDifficulty": 8.49,
+      "halsteadEffort": 5015.24
+    },
+    {
+      "file": "app\\api\\clinical-encounters\\route.ts",
+      "function": "POST",
+      "cyclomatic": 5,
+      "halsteadVolume": 540.48,
+      "halsteadDifficulty": 9.75,
+      "halsteadEffort": 5269.72
+    },
+    {
+      "file": "app\\api\\clinical-encounters\\[encounterId]\\route.ts",
+      "function": "GET",
+      "cyclomatic": 4,
+      "halsteadVolume": 373.29,
+      "halsteadDifficulty": 8.26,
+      "halsteadEffort": 3083.66
+    },
+    {
+      "file": "app\\api\\clinical-encounters\\[encounterId]\\route.ts",
+      "function": "PUT",
+      "cyclomatic": 5,
+      "halsteadVolume": 576.64,
+      "halsteadDifficulty": 10,
+      "halsteadEffort": 5766.45
+    },
+    {
+      "file": "app\\api\\clinical-encounters\\[encounterId]\\treatment-plans\\route.ts",
+      "function": "POST",
+      "cyclomatic": 5,
+      "halsteadVolume": 512.68,
+      "halsteadDifficulty": 9.82,
+      "halsteadEffort": 5035.29
+    },
+    {
+      "file": "app\\api\\clinical-encounters\\[encounterId]\\treatment-plans\\[planId]\\route.ts",
+      "function": "PATCH",
+      "cyclomatic": 5,
+      "halsteadVolume": 523.25,
+      "halsteadDifficulty": 10.21,
+      "halsteadEffort": 5344.67
+    },
+    {
+      "file": "app\\api\\clinical-encounters\\[encounterId]\\diagnoses\\route.ts",
+      "function": "POST",
+      "cyclomatic": 5,
+      "halsteadVolume": 512.68,
+      "halsteadDifficulty": 9.82,
+      "halsteadEffort": 5035.29
+    },
+    {
+      "file": "app\\api\\clinical-encounters\\[encounterId]\\diagnoses\\[diagnosisId]\\route.ts",
+      "function": "PATCH",
+      "cyclomatic": 5,
+      "halsteadVolume": 523.25,
+      "halsteadDifficulty": 10.21,
+      "halsteadEffort": 5344.67
+    },
+    {
+      "file": "app\\api\\clinical-encounters\\[encounterId]\\consultation-notes\\route.ts",
+      "function": "POST",
+      "cyclomatic": 5,
+      "halsteadVolume": 512.68,
+      "halsteadDifficulty": 9.82,
+      "halsteadEffort": 5035.29
+    },
+    {
+      "file": "app\\api\\clinical-encounters\\[encounterId]\\consultation-notes\\[noteId]\\route.ts",
+      "function": "PATCH",
+      "cyclomatic": 5,
+      "halsteadVolume": 523.25,
+      "halsteadDifficulty": 10.21,
+      "halsteadEffort": 5344.67
+    },
+    {
+      "file": "app\\api\\clinical-encounters\\[encounterId]\\clinical-record\\route.ts",
+      "function": "GET",
+      "cyclomatic": 4,
+      "halsteadVolume": 307.67,
+      "halsteadDifficulty": 7.58,
+      "halsteadEffort": 2331.82
+    },
+    {
+      "file": "app\\api\\clinical-encounters\\[encounterId]\\amendments\\route.ts",
+      "function": "POST",
+      "cyclomatic": 5,
+      "halsteadVolume": 512.68,
+      "halsteadDifficulty": 9.82,
+      "halsteadEffort": 5035.29
+    },
+    {
+      "file": "app\\api\\auth\\logout\\route.ts",
+      "function": "POST",
+      "cyclomatic": 1,
+      "halsteadVolume": 196.28,
+      "halsteadDifficulty": 4.36,
+      "halsteadEffort": 856.48
+    },
+    {
+      "file": "app\\api\\auth\\login\\route.ts",
+      "function": "POST",
+      "cyclomatic": 3,
+      "halsteadVolume": 457.69,
+      "halsteadDifficulty": 9.1,
+      "halsteadEffort": 4166.52
+    },
+    {
+      "file": "app\\page.tsx",
+      "function": "RootPage",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "app\\layout.tsx",
+      "function": "RootLayout",
+      "cyclomatic": 1,
+      "halsteadVolume": 101.58,
+      "halsteadDifficulty": 3.75,
+      "halsteadEffort": 380.92
+    },
+    {
+      "file": "app\\dashboard\\page.tsx",
+      "function": "getQuickLinks",
+      "cyclomatic": 1,
+      "halsteadVolume": 19.65,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 39.3
+    },
+    {
+      "file": "app\\dashboard\\page.tsx",
+      "function": "<anon method-1>",
+      "cyclomatic": 2,
+      "halsteadVolume": 49.83,
+      "halsteadDifficulty": 2.67,
+      "halsteadEffort": 132.88
+    },
+    {
+      "file": "app\\dashboard\\page.tsx",
+      "function": "loadDashboardMetrics",
+      "cyclomatic": 1,
+      "halsteadVolume": 1323.6,
+      "halsteadDifficulty": 19.77,
+      "halsteadEffort": 26171.08
+    },
+    {
+      "file": "app\\dashboard\\page.tsx",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 19.65,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 29.48
+    },
+    {
+      "file": "app\\dashboard\\page.tsx",
+      "function": "<anon method-3>",
+      "cyclomatic": 1,
+      "halsteadVolume": 19.65,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 29.48
+    },
+    {
+      "file": "app\\dashboard\\page.tsx",
+      "function": "<anon method-4>",
+      "cyclomatic": 1,
+      "halsteadVolume": 53.89,
+      "halsteadDifficulty": 3.2,
+      "halsteadEffort": 172.44
+    },
+    {
+      "file": "app\\dashboard\\page.tsx",
+      "function": "<anon method-5>",
+      "cyclomatic": 1,
+      "halsteadVolume": 22.46,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 33.69
+    },
+    {
+      "file": "app\\dashboard\\page.tsx",
+      "function": "<anon method-6>",
+      "cyclomatic": 1,
+      "halsteadVolume": 10,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 15
+    },
+    {
+      "file": "app\\dashboard\\page.tsx",
+      "function": "<anon method-7>",
+      "cyclomatic": 2,
+      "halsteadVolume": 85.84,
+      "halsteadDifficulty": 6.19,
+      "halsteadEffort": 531.12
+    },
+    {
+      "file": "app\\dashboard\\page.tsx",
+      "function": "DashboardPage",
+      "cyclomatic": 14,
+      "halsteadVolume": 4768.47,
+      "halsteadDifficulty": 24.49,
+      "halsteadEffort": 116770.85
+    },
+    {
+      "file": "app\\dashboard\\page.tsx",
+      "function": "<anon method-8>",
+      "cyclomatic": 1,
+      "halsteadVolume": 815.4,
+      "halsteadDifficulty": 9.69,
+      "halsteadEffort": 7903.15
+    },
+    {
+      "file": "app\\dashboard\\page.tsx",
+      "function": "<anon method-9>",
+      "cyclomatic": 1,
+      "halsteadVolume": 1285.12,
+      "halsteadDifficulty": 12.59,
+      "halsteadEffort": 16175.15
+    },
+    {
+      "file": "app\\dashboard\\page.tsx",
+      "function": "<anon method-10>",
+      "cyclomatic": 1,
+      "halsteadVolume": 534.71,
+      "halsteadDifficulty": 10.69,
+      "halsteadEffort": 5714.67
+    },
+    {
+      "file": "app\\dashboard\\page.tsx",
+      "function": "<anon method-11>",
+      "cyclomatic": 1,
+      "halsteadVolume": 695.97,
+      "halsteadDifficulty": 8.88,
+      "halsteadEffort": 6179.07
+    },
+    {
+      "file": "app\\dashboard\\layout.tsx",
+      "function": "DashboardLayout",
+      "cyclomatic": 3,
+      "halsteadVolume": 335,
+      "halsteadDifficulty": 8.18,
+      "halsteadEffort": 2740.91
+    },
+    {
+      "file": "app\\dashboard\\reports\\patients\\page.tsx",
+      "function": "getReportState",
+      "cyclomatic": 5,
+      "halsteadVolume": 66.61,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 133.22
+    },
+    {
+      "file": "app\\dashboard\\reports\\patients\\page.tsx",
+      "function": "escapeCsvCell",
+      "cyclomatic": 1,
+      "halsteadVolume": 55.51,
+      "halsteadDifficulty": 4.67,
+      "halsteadEffort": 259.03
+    },
+    {
+      "file": "app\\dashboard\\reports\\patients\\page.tsx",
+      "function": "exportPatientsToCsv",
+      "cyclomatic": 1,
+      "halsteadVolume": 691.08,
+      "halsteadDifficulty": 8.92,
+      "halsteadEffort": 6163.43
+    },
+    {
+      "file": "app\\dashboard\\reports\\patients\\page.tsx",
+      "function": "<anon method-1>",
+      "cyclomatic": 1,
+      "halsteadVolume": 280.46,
+      "halsteadDifficulty": 4.17,
+      "halsteadEffort": 1168.59
+    },
+    {
+      "file": "app\\dashboard\\reports\\patients\\page.tsx",
+      "function": "PatientReportPage",
+      "cyclomatic": 8,
+      "halsteadVolume": 5740.06,
+      "halsteadDifficulty": 28.76,
+      "halsteadEffort": 165080.53
+    },
+    {
+      "file": "app\\dashboard\\reports\\patients\\page.tsx",
+      "function": "retryFetch",
+      "cyclomatic": 2,
+      "halsteadVolume": 245.18,
+      "halsteadDifficulty": 8.41,
+      "halsteadEffort": 2062.36
+    },
+    {
+      "file": "app\\dashboard\\reports\\patients\\page.tsx",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 31.7,
+      "halsteadDifficulty": 4,
+      "halsteadEffort": 126.8
+    },
+    {
+      "file": "app\\dashboard\\reports\\patients\\page.tsx",
+      "function": "fetchInitial",
+      "cyclomatic": 5,
+      "halsteadVolume": 264.4,
+      "halsteadDifficulty": 8.09,
+      "halsteadEffort": 2138.57
+    },
+    {
+      "file": "app\\dashboard\\reports\\patients\\page.tsx",
+      "function": "<anon method-3>",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "app\\dashboard\\reports\\patients\\page.tsx",
+      "function": "<anon method-4>",
+      "cyclomatic": 2,
+      "halsteadVolume": 85.95,
+      "halsteadDifficulty": 5.14,
+      "halsteadEffort": 442.04
+    },
+    {
+      "file": "app\\dashboard\\reports\\patients\\page.tsx",
+      "function": "<anon method-5>",
+      "cyclomatic": 3,
+      "halsteadVolume": 183.48,
+      "halsteadDifficulty": 8,
+      "halsteadEffort": 1467.81
+    },
+    {
+      "file": "app\\dashboard\\reports\\patients\\page.tsx",
+      "function": "<anon method-6>",
+      "cyclomatic": 1,
+      "halsteadVolume": 64.72,
+      "halsteadDifficulty": 6,
+      "halsteadEffort": 388.35
+    },
+    {
+      "file": "app\\dashboard\\reports\\patients\\page.tsx",
+      "function": "<anon method-7>",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "app\\dashboard\\reports\\patients\\page.tsx",
+      "function": "<anon method-8>",
+      "cyclomatic": 1,
+      "halsteadVolume": 8,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 8
+    },
+    {
+      "file": "app\\dashboard\\reports\\patients\\page.tsx",
+      "function": "<anon method-9>",
+      "cyclomatic": 1,
+      "halsteadVolume": 11.61,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 11.61
+    },
+    {
+      "file": "app\\dashboard\\reports\\patients\\page.tsx",
+      "function": "<anon method-10>",
+      "cyclomatic": 1,
+      "halsteadVolume": 30,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 30
+    },
+    {
+      "file": "app\\dashboard\\reports\\patients\\page.tsx",
+      "function": "<anon method-11>",
+      "cyclomatic": 1,
+      "halsteadVolume": 13.93,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 6.97
+    },
+    {
+      "file": "app\\dashboard\\reports\\patients\\page.tsx",
+      "function": "<anon method-12>",
+      "cyclomatic": 1,
+      "halsteadVolume": 13.93,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 6.97
+    },
+    {
+      "file": "app\\dashboard\\reports\\patients\\page.tsx",
+      "function": "<anon method-13>",
+      "cyclomatic": 1,
+      "halsteadVolume": 949.94,
+      "halsteadDifficulty": 15.83,
+      "halsteadEffort": 15040.73
+    },
+    {
+      "file": "app\\dashboard\\reports\\patients\\page.tsx",
+      "function": "<anon method-14>",
+      "cyclomatic": 1,
+      "halsteadVolume": 1446.47,
+      "halsteadDifficulty": 19.11,
+      "halsteadEffort": 27645.63
+    },
+    {
+      "file": "app\\dashboard\\patients\\page.tsx",
+      "function": "getSearchViewState",
+      "cyclomatic": 5,
+      "halsteadVolume": 79.95,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 159.91
+    },
+    {
+      "file": "app\\dashboard\\patients\\page.tsx",
+      "function": "PatientSearchPage",
+      "cyclomatic": 7,
+      "halsteadVolume": 7178.43,
+      "halsteadDifficulty": 24.29,
+      "halsteadEffort": 174333.23
+    },
+    {
+      "file": "app\\dashboard\\patients\\page.tsx",
+      "function": "loadResults",
+      "cyclomatic": 3,
+      "halsteadVolume": 624.34,
+      "halsteadDifficulty": 15.65,
+      "halsteadEffort": 9769.14
+    },
+    {
+      "file": "app\\dashboard\\patients\\page.tsx",
+      "function": "handleSearch",
+      "cyclomatic": 1,
+      "halsteadVolume": 18.09,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 18.09
+    },
+    {
+      "file": "app\\dashboard\\patients\\page.tsx",
+      "function": "handleReset",
+      "cyclomatic": 1,
+      "halsteadVolume": 192.57,
+      "halsteadDifficulty": 2.6,
+      "halsteadEffort": 500.68
+    },
+    {
+      "file": "app\\dashboard\\patients\\page.tsx",
+      "function": "<anon method-1>",
+      "cyclomatic": 1,
+      "halsteadVolume": 18.09,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 18.09
+    },
+    {
+      "file": "app\\dashboard\\patients\\page.tsx",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 41.51,
+      "halsteadDifficulty": 2.5,
+      "halsteadEffort": 103.78
+    },
+    {
+      "file": "app\\dashboard\\patients\\page.tsx",
+      "function": "<anon method-3>",
+      "cyclomatic": 1,
+      "halsteadVolume": 41.51,
+      "halsteadDifficulty": 2.5,
+      "halsteadEffort": 103.78
+    },
+    {
+      "file": "app\\dashboard\\patients\\page.tsx",
+      "function": "<anon method-4>",
+      "cyclomatic": 1,
+      "halsteadVolume": 41.51,
+      "halsteadDifficulty": 2.5,
+      "halsteadEffort": 103.78
+    },
+    {
+      "file": "app\\dashboard\\patients\\page.tsx",
+      "function": "<anon method-5>",
+      "cyclomatic": 1,
+      "halsteadVolume": 41.51,
+      "halsteadDifficulty": 2.5,
+      "halsteadEffort": 103.78
+    },
+    {
+      "file": "app\\dashboard\\patients\\page.tsx",
+      "function": "<anon method-6>",
+      "cyclomatic": 1,
+      "halsteadVolume": 41.51,
+      "halsteadDifficulty": 2.5,
+      "halsteadEffort": 103.78
+    },
+    {
+      "file": "app\\dashboard\\patients\\page.tsx",
+      "function": "<anon method-7>",
+      "cyclomatic": 1,
+      "halsteadVolume": 41.51,
+      "halsteadDifficulty": 2.5,
+      "halsteadEffort": 103.78
+    },
+    {
+      "file": "app\\dashboard\\patients\\page.tsx",
+      "function": "<anon method-8>",
+      "cyclomatic": 1,
+      "halsteadVolume": 41.51,
+      "halsteadDifficulty": 2.5,
+      "halsteadEffort": 103.78
+    },
+    {
+      "file": "app\\dashboard\\patients\\page.tsx",
+      "function": "<anon method-9>",
+      "cyclomatic": 2,
+      "halsteadVolume": 797.66,
+      "halsteadDifficulty": 14.09,
+      "halsteadEffort": 11242.03
+    },
+    {
+      "file": "app\\dashboard\\patients\\page.tsx",
+      "function": "<anon method-10>",
+      "cyclomatic": 1,
+      "halsteadVolume": 31.7,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 63.4
+    },
+    {
+      "file": "app\\dashboard\\patients\\page.tsx",
+      "function": "<anon method-11>",
+      "cyclomatic": 2,
+      "halsteadVolume": 876.84,
+      "halsteadDifficulty": 14.5,
+      "halsteadEffort": 12714.17
+    },
+    {
+      "file": "app\\dashboard\\patients\\[patientId]\\page.tsx",
+      "function": "computeAgeLabel",
+      "cyclomatic": 6,
+      "halsteadVolume": 378.33,
+      "halsteadDifficulty": 20.4,
+      "halsteadEffort": 7717.92
+    },
+    {
+      "file": "app\\dashboard\\patients\\[patientId]\\page.tsx",
+      "function": "PatientDetailPage",
+      "cyclomatic": 16,
+      "halsteadVolume": 9235.23,
+      "halsteadDifficulty": 49.54,
+      "halsteadEffort": 457484.6
+    },
+    {
+      "file": "app\\dashboard\\patients\\[patientId]\\page.tsx",
+      "function": "loadPatient",
+      "cyclomatic": 2,
+      "halsteadVolume": 295,
+      "halsteadDifficulty": 10.26,
+      "halsteadEffort": 3027.63
+    },
+    {
+      "file": "app\\dashboard\\patients\\[patientId]\\page.tsx",
+      "function": "<anon method-1>",
+      "cyclomatic": 1,
+      "halsteadVolume": 31.7,
+      "halsteadDifficulty": 4,
+      "halsteadEffort": 126.8
+    },
+    {
+      "file": "app\\dashboard\\patients\\[patientId]\\page.tsx",
+      "function": "fetchInitial",
+      "cyclomatic": 7,
+      "halsteadVolume": 469.5,
+      "halsteadDifficulty": 12.86,
+      "halsteadEffort": 6036.46
+    },
+    {
+      "file": "app\\dashboard\\patients\\[patientId]\\page.tsx",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "app\\dashboard\\patients\\[patientId]\\page.tsx",
+      "function": "<anon method-3>",
+      "cyclomatic": 1,
+      "halsteadVolume": 11.61,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 11.61
+    },
+    {
+      "file": "app\\dashboard\\patients\\[patientId]\\page.tsx",
+      "function": "<anon method-4>",
+      "cyclomatic": 1,
+      "halsteadVolume": 11.61,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 11.61
+    },
+    {
+      "file": "app\\dashboard\\patients\\[patientId]\\edit\\page.tsx",
+      "function": "PatientEditPage",
+      "cyclomatic": 7,
+      "halsteadVolume": 2026.9,
+      "halsteadDifficulty": 15.49,
+      "halsteadEffort": 31403.51
+    },
+    {
+      "file": "app\\dashboard\\patients\\[patientId]\\edit\\page.tsx",
+      "function": "retryLoad",
+      "cyclomatic": 2,
+      "halsteadVolume": 295,
+      "halsteadDifficulty": 10.26,
+      "halsteadEffort": 3027.63
+    },
+    {
+      "file": "app\\dashboard\\patients\\[patientId]\\edit\\page.tsx",
+      "function": "<anon method-1>",
+      "cyclomatic": 1,
+      "halsteadVolume": 31.7,
+      "halsteadDifficulty": 4,
+      "halsteadEffort": 126.8
+    },
+    {
+      "file": "app\\dashboard\\patients\\[patientId]\\edit\\page.tsx",
+      "function": "fetchInitial",
+      "cyclomatic": 5,
+      "halsteadVolume": 312.11,
+      "halsteadDifficulty": 10.47,
+      "halsteadEffort": 3268.53
+    },
+    {
+      "file": "app\\dashboard\\patients\\[patientId]\\edit\\page.tsx",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "app\\dashboard\\patients\\[patientId]\\edit\\page.tsx",
+      "function": "handleUpdateSuccess",
+      "cyclomatic": 1,
+      "halsteadVolume": 36.54,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 73.08
+    },
+    {
+      "file": "app\\dashboard\\patients\\[patientId]\\edit\\page.tsx",
+      "function": "<anon method-3>",
+      "cyclomatic": 1,
+      "halsteadVolume": 31.7,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 63.4
+    },
+    {
+      "file": "app\\dashboard\\patients\\register\\page.tsx",
+      "function": "PatientRegistrationPage",
+      "cyclomatic": 1,
+      "halsteadVolume": 1059.66,
+      "halsteadDifficulty": 7.84,
+      "halsteadEffort": 8304.55
+    },
+    {
+      "file": "app\\(auth)\\login\\page.tsx",
+      "function": "LoginPage",
+      "cyclomatic": 1,
+      "halsteadVolume": 2890.97,
+      "halsteadDifficulty": 16.13,
+      "halsteadEffort": 46616.92
+    },
+    {
+      "file": "app\\(auth)\\login\\page.tsx",
+      "function": "<anon method-1>",
+      "cyclomatic": 1,
+      "halsteadVolume": 594.69,
+      "halsteadDifficulty": 6.69,
+      "halsteadEffort": 3979.16
+    },
+    {
+      "file": "components\\ui\\Textarea.tsx",
+      "function": "getDescribedBy",
+      "cyclomatic": 3,
+      "halsteadVolume": 53.15,
+      "halsteadDifficulty": 2.33,
+      "halsteadEffort": 124.02
+    },
+    {
+      "file": "components\\ui\\Textarea.tsx",
+      "function": "<anon method-1>",
+      "cyclomatic": 8,
+      "halsteadVolume": 1380.79,
+      "halsteadDifficulty": 19.24,
+      "halsteadEffort": 26568.34
+    },
+    {
+      "file": "components\\ui\\Table.tsx",
+      "function": "TableContainer",
+      "cyclomatic": 1,
+      "halsteadVolume": 130.8,
+      "halsteadDifficulty": 7.56,
+      "halsteadEffort": 988.26
+    },
+    {
+      "file": "components\\ui\\Table.tsx",
+      "function": "Table",
+      "cyclomatic": 1,
+      "halsteadVolume": 80,
+      "halsteadDifficulty": 5,
+      "halsteadEffort": 400
+    },
+    {
+      "file": "components\\ui\\Table.tsx",
+      "function": "TableHead",
+      "cyclomatic": 1,
+      "halsteadVolume": 50.19,
+      "halsteadDifficulty": 2.86,
+      "halsteadEffort": 143.4
+    },
+    {
+      "file": "components\\ui\\Table.tsx",
+      "function": "TableBody",
+      "cyclomatic": 1,
+      "halsteadVolume": 50.19,
+      "halsteadDifficulty": 2.86,
+      "halsteadEffort": 143.4
+    },
+    {
+      "file": "components\\ui\\Table.tsx",
+      "function": "TableRow",
+      "cyclomatic": 1,
+      "halsteadVolume": 91.74,
+      "halsteadDifficulty": 5.5,
+      "halsteadEffort": 504.56
+    },
+    {
+      "file": "components\\ui\\Table.tsx",
+      "function": "TableHeaderCell",
+      "cyclomatic": 1,
+      "halsteadVolume": 95.91,
+      "halsteadDifficulty": 4.8,
+      "halsteadEffort": 460.36
+    },
+    {
+      "file": "components\\ui\\Table.tsx",
+      "function": "TableCell",
+      "cyclomatic": 1,
+      "halsteadVolume": 80,
+      "halsteadDifficulty": 5,
+      "halsteadEffort": 400
+    },
+    {
+      "file": "components\\ui\\Table.tsx",
+      "function": "EmptyState",
+      "cyclomatic": 2,
+      "halsteadVolume": 631.56,
+      "halsteadDifficulty": 8.38,
+      "halsteadEffort": 5289.34
+    },
+    {
+      "file": "components\\ui\\Skeleton.tsx",
+      "function": "Skeleton",
+      "cyclomatic": 1,
+      "halsteadVolume": 81.75,
+      "halsteadDifficulty": 4.44,
+      "halsteadEffort": 363.33
+    },
+    {
+      "file": "components\\ui\\Skeleton.tsx",
+      "function": "TableSkeleton",
+      "cyclomatic": 1,
+      "halsteadVolume": 511.82,
+      "halsteadDifficulty": 9,
+      "halsteadEffort": 4606.4
+    },
+    {
+      "file": "components\\ui\\Skeleton.tsx",
+      "function": "<anon method-1>",
+      "cyclomatic": 1,
+      "halsteadVolume": 28.53,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 42.79
+    },
+    {
+      "file": "components\\ui\\Skeleton.tsx",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 106.2,
+      "halsteadDifficulty": 2.5,
+      "halsteadEffort": 265.5
+    },
+    {
+      "file": "components\\ui\\Skeleton.tsx",
+      "function": "<anon method-3>",
+      "cyclomatic": 2,
+      "halsteadVolume": 51.81,
+      "halsteadDifficulty": 2.81,
+      "halsteadEffort": 145.71
+    },
+    {
+      "file": "components\\ui\\Skeleton.tsx",
+      "function": "DetailSkeleton",
+      "cyclomatic": 1,
+      "halsteadVolume": 755.81,
+      "halsteadDifficulty": 11.7,
+      "halsteadEffort": 8843.01
+    },
+    {
+      "file": "components\\ui\\Skeleton.tsx",
+      "function": "<anon method-4>",
+      "cyclomatic": 2,
+      "halsteadVolume": 169.46,
+      "halsteadDifficulty": 6.29,
+      "halsteadEffort": 1065.17
+    },
+    {
+      "file": "components\\ui\\Select.tsx",
+      "function": "getDescribedBy",
+      "cyclomatic": 3,
+      "halsteadVolume": 53.15,
+      "halsteadDifficulty": 2.33,
+      "halsteadEffort": 124.02
+    },
+    {
+      "file": "components\\ui\\Select.tsx",
+      "function": "<anon method-1>",
+      "cyclomatic": 9,
+      "halsteadVolume": 2015.34,
+      "halsteadDifficulty": 24.23,
+      "halsteadEffort": 48835.55
+    },
+    {
+      "file": "components\\ui\\Select.tsx",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 62.27,
+      "halsteadDifficulty": 3.14,
+      "halsteadEffort": 195.71
+    },
+    {
+      "file": "components\\ui\\SearchInput.tsx",
+      "function": "SearchInput",
+      "cyclomatic": 5,
+      "halsteadVolume": 1312.24,
+      "halsteadDifficulty": 15.65,
+      "halsteadEffort": 20532.08
+    },
+    {
+      "file": "components\\ui\\Pagination.tsx",
+      "function": "buildPageNumbers",
+      "cyclomatic": 5,
+      "halsteadVolume": 461.82,
+      "halsteadDifficulty": 21.15,
+      "halsteadEffort": 9767.44
+    },
+    {
+      "file": "components\\ui\\Pagination.tsx",
+      "function": "<anon method-1>",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "components\\ui\\Pagination.tsx",
+      "function": "Pagination",
+      "cyclomatic": 2,
+      "halsteadVolume": 1478.26,
+      "halsteadDifficulty": 23.47,
+      "halsteadEffort": 34695.7
+    },
+    {
+      "file": "components\\ui\\Pagination.tsx",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 11.61,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 11.61
+    },
+    {
+      "file": "components\\ui\\Pagination.tsx",
+      "function": "<anon method-3>",
+      "cyclomatic": 4,
+      "halsteadVolume": 310.2,
+      "halsteadDifficulty": 7.7,
+      "halsteadEffort": 2388.51
+    },
+    {
+      "file": "components\\ui\\Pagination.tsx",
+      "function": "<anon method-4>",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "components\\ui\\Pagination.tsx",
+      "function": "<anon method-5>",
+      "cyclomatic": 1,
+      "halsteadVolume": 11.61,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 11.61
+    },
+    {
+      "file": "components\\ui\\Modal.tsx",
+      "function": "Modal",
+      "cyclomatic": 5,
+      "halsteadVolume": 1544.88,
+      "halsteadDifficulty": 18.18,
+      "halsteadEffort": 28081.26
+    },
+    {
+      "file": "components\\ui\\Modal.tsx",
+      "function": "<anon method-1>",
+      "cyclomatic": 2,
+      "halsteadVolume": 204.33,
+      "halsteadDifficulty": 6.47,
+      "halsteadEffort": 1321.76
+    },
+    {
+      "file": "components\\ui\\Modal.tsx",
+      "function": "handleKeyDown",
+      "cyclomatic": 2,
+      "halsteadVolume": 24,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 48
+    },
+    {
+      "file": "components\\ui\\Modal.tsx",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 62.91,
+      "halsteadDifficulty": 1.65,
+      "halsteadEffort": 103.8
+    },
+    {
+      "file": "components\\ui\\LogoutButton.tsx",
+      "function": "LogoutButton",
+      "cyclomatic": 3,
+      "halsteadVolume": 697.01,
+      "halsteadDifficulty": 9.89,
+      "halsteadEffort": 6894.37
+    },
+    {
+      "file": "components\\ui\\LogoutButton.tsx",
+      "function": "handleLogout",
+      "cyclomatic": 1,
+      "halsteadVolume": 84,
+      "halsteadDifficulty": 3.3,
+      "halsteadEffort": 277.2
+    },
+    {
+      "file": "components\\ui\\Input.tsx",
+      "function": "getDescribedBy",
+      "cyclomatic": 3,
+      "halsteadVolume": 53.15,
+      "halsteadDifficulty": 2.33,
+      "halsteadEffort": 124.02
+    },
+    {
+      "file": "components\\ui\\Input.tsx",
+      "function": "<anon method-1>",
+      "cyclomatic": 10,
+      "halsteadVolume": 1643.7,
+      "halsteadDifficulty": 21.19,
+      "halsteadEffort": 34835.86
+    },
+    {
+      "file": "components\\ui\\Dropdown.tsx",
+      "function": "Dropdown",
+      "cyclomatic": 3,
+      "halsteadVolume": 603.89,
+      "halsteadDifficulty": 12.21,
+      "halsteadEffort": 7376.12
+    },
+    {
+      "file": "components\\ui\\Dropdown.tsx",
+      "function": "<anon method-1>",
+      "cyclomatic": 2,
+      "halsteadVolume": 93.77,
+      "halsteadDifficulty": 5.69,
+      "halsteadEffort": 533.29
+    },
+    {
+      "file": "components\\ui\\Dropdown.tsx",
+      "function": "handleClickOutside",
+      "cyclomatic": 3,
+      "halsteadVolume": 64.53,
+      "halsteadDifficulty": 3.21,
+      "halsteadEffort": 207.42
+    },
+    {
+      "file": "components\\ui\\Dropdown.tsx",
+      "function": "handleKeyDown",
+      "cyclomatic": 2,
+      "halsteadVolume": 28.53,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 57.06
+    },
+    {
+      "file": "components\\ui\\Dropdown.tsx",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 36,
+      "halsteadDifficulty": 1.33,
+      "halsteadEffort": 48
+    },
+    {
+      "file": "components\\ui\\Dropdown.tsx",
+      "function": "<anon method-3>",
+      "cyclomatic": 1,
+      "halsteadVolume": 8,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 8
+    },
+    {
+      "file": "components\\ui\\Dropdown.tsx",
+      "function": "<anon method-4>",
+      "cyclomatic": 1,
+      "halsteadVolume": 2,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 1
+    },
+    {
+      "file": "components\\ui\\Dropdown.tsx",
+      "function": "<anon method-5>",
+      "cyclomatic": 3,
+      "halsteadVolume": 74.01,
+      "halsteadDifficulty": 4.29,
+      "halsteadEffort": 317.18
+    },
+    {
+      "file": "components\\ui\\Dropdown.tsx",
+      "function": "<anon method-6>",
+      "cyclomatic": 1,
+      "halsteadVolume": 2,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 1
+    },
+    {
+      "file": "components\\ui\\Dropdown.tsx",
+      "function": "<anon method-7>",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "components\\ui\\DeletePatientButton.tsx",
+      "function": "DeletePatientButton",
+      "cyclomatic": 3,
+      "halsteadVolume": 1542.48,
+      "halsteadDifficulty": 13.8,
+      "halsteadEffort": 21286.24
+    },
+    {
+      "file": "components\\ui\\DeletePatientButton.tsx",
+      "function": "handleOpenModal",
+      "cyclomatic": 1,
+      "halsteadVolume": 13.93,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 6.97
+    },
+    {
+      "file": "components\\ui\\DeletePatientButton.tsx",
+      "function": "handleCloseModal",
+      "cyclomatic": 2,
+      "halsteadVolume": 27,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 40.5
+    },
+    {
+      "file": "components\\ui\\DeletePatientButton.tsx",
+      "function": "handleConfirmDelete",
+      "cyclomatic": 2,
+      "halsteadVolume": 312.57,
+      "halsteadDifficulty": 10.23,
+      "halsteadEffort": 3196.71
+    },
+    {
+      "file": "components\\ui\\Card.tsx",
+      "function": "Card",
+      "cyclomatic": 2,
+      "halsteadVolume": 150.41,
+      "halsteadDifficulty": 7.29,
+      "halsteadEffort": 1095.87
+    },
+    {
+      "file": "components\\ui\\Card.tsx",
+      "function": "CardHeader",
+      "cyclomatic": 1,
+      "halsteadVolume": 91.74,
+      "halsteadDifficulty": 5.5,
+      "halsteadEffort": 504.56
+    },
+    {
+      "file": "components\\ui\\Card.tsx",
+      "function": "CardTitle",
+      "cyclomatic": 1,
+      "halsteadVolume": 91.74,
+      "halsteadDifficulty": 5.5,
+      "halsteadEffort": 504.56
+    },
+    {
+      "file": "components\\ui\\Card.tsx",
+      "function": "CardDescription",
+      "cyclomatic": 1,
+      "halsteadVolume": 91.74,
+      "halsteadDifficulty": 5.5,
+      "halsteadEffort": 504.56
+    },
+    {
+      "file": "components\\ui\\Card.tsx",
+      "function": "CardContent",
+      "cyclomatic": 1,
+      "halsteadVolume": 91.74,
+      "halsteadDifficulty": 5.5,
+      "halsteadEffort": 504.56
+    },
+    {
+      "file": "components\\ui\\Card.tsx",
+      "function": "CardFooter",
+      "cyclomatic": 1,
+      "halsteadVolume": 91.74,
+      "halsteadDifficulty": 5.5,
+      "halsteadEffort": 504.56
+    },
+    {
+      "file": "components\\ui\\Button.tsx",
+      "function": "Button",
+      "cyclomatic": 5,
+      "halsteadVolume": 965.15,
+      "halsteadDifficulty": 12.64,
+      "halsteadEffort": 12198.38
+    },
+    {
+      "file": "components\\ui\\Badge.tsx",
+      "function": "Badge",
+      "cyclomatic": 2,
+      "halsteadVolume": 255.16,
+      "halsteadDifficulty": 7.53,
+      "halsteadEffort": 1920.4
+    },
+    {
+      "file": "components\\ui\\Alert.tsx",
+      "function": "Alert",
+      "cyclomatic": 5,
+      "halsteadVolume": 802.54,
+      "halsteadDifficulty": 14.67,
+      "halsteadEffort": 11770.64
+    },
+    {
+      "file": "components\\layout\\DashboardShell.tsx",
+      "function": "getRoleLabel",
+      "cyclomatic": 1,
+      "halsteadVolume": 13.93,
+      "halsteadDifficulty": 2.25,
+      "halsteadEffort": 31.35
+    },
+    {
+      "file": "components\\layout\\DashboardShell.tsx",
+      "function": "isNavItemVisible",
+      "cyclomatic": 2,
+      "halsteadVolume": 48.43,
+      "halsteadDifficulty": 2.92,
+      "halsteadEffort": 141.26
+    },
+    {
+      "file": "components\\layout\\DashboardShell.tsx",
+      "function": "isNavActive",
+      "cyclomatic": 5,
+      "halsteadVolume": 125.02,
+      "halsteadDifficulty": 9.14,
+      "halsteadEffort": 1143.05
+    },
+    {
+      "file": "components\\layout\\DashboardShell.tsx",
+      "function": "getPageMeta",
+      "cyclomatic": 7,
+      "halsteadVolume": 408.07,
+      "halsteadDifficulty": 6.68,
+      "halsteadEffort": 2726.65
+    },
+    {
+      "file": "components\\layout\\DashboardShell.tsx",
+      "function": "DashboardShell",
+      "cyclomatic": 10,
+      "halsteadVolume": 7706.92,
+      "halsteadDifficulty": 35.63,
+      "halsteadEffort": 274637
+    },
+    {
+      "file": "components\\layout\\DashboardShell.tsx",
+      "function": "<anon method-1>",
+      "cyclomatic": 1,
+      "halsteadVolume": 15.51,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 15.51
+    },
+    {
+      "file": "components\\layout\\DashboardShell.tsx",
+      "function": "<anon method-2>",
+      "cyclomatic": 2,
+      "halsteadVolume": 55.51,
+      "halsteadDifficulty": 4.08,
+      "halsteadEffort": 226.65
+    },
+    {
+      "file": "components\\layout\\DashboardShell.tsx",
+      "function": "handleEscape",
+      "cyclomatic": 2,
+      "halsteadVolume": 28.53,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 57.06
+    },
+    {
+      "file": "components\\layout\\DashboardShell.tsx",
+      "function": "<anon method-3>",
+      "cyclomatic": 1,
+      "halsteadVolume": 15.51,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 15.51
+    },
+    {
+      "file": "components\\layout\\DashboardShell.tsx",
+      "function": "handleSignOut",
+      "cyclomatic": 1,
+      "halsteadVolume": 84,
+      "halsteadDifficulty": 3.3,
+      "halsteadEffort": 277.2
+    },
+    {
+      "file": "components\\layout\\DashboardShell.tsx",
+      "function": "renderNavList",
+      "cyclomatic": 2,
+      "halsteadVolume": 255.16,
+      "halsteadDifficulty": 8.11,
+      "halsteadEffort": 2068.13
+    },
+    {
+      "file": "components\\layout\\DashboardShell.tsx",
+      "function": "<anon method-4>",
+      "cyclomatic": 7,
+      "halsteadVolume": 879.58,
+      "halsteadDifficulty": 11.97,
+      "halsteadEffort": 10529.62
+    },
+    {
+      "file": "components\\layout\\DashboardShell.tsx",
+      "function": "<anon method-5>",
+      "cyclomatic": 1,
+      "halsteadVolume": 8,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 8
+    },
+    {
+      "file": "components\\layout\\DashboardShell.tsx",
+      "function": "<anon method-6>",
+      "cyclomatic": 1,
+      "halsteadVolume": 2,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 1
+    },
+    {
+      "file": "components\\layout\\DashboardShell.tsx",
+      "function": "<anon method-7>",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "components\\layout\\DashboardShell.tsx",
+      "function": "<anon method-8>",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "components\\layout\\DashboardShell.tsx",
+      "function": "<anon method-9>",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "components\\layout\\DashboardShell.tsx",
+      "function": "<anon method-10>",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "components\\layout\\DashboardShell.tsx",
+      "function": "<anon method-11>",
+      "cyclomatic": 2,
+      "halsteadVolume": 510.9,
+      "halsteadDifficulty": 8.13,
+      "halsteadEffort": 4153.16
+    },
+    {
+      "file": "components\\layout\\DashboardShell.tsx",
+      "function": "<anon method-12>",
+      "cyclomatic": 2,
+      "halsteadVolume": 859.19,
+      "halsteadDifficulty": 7.64,
+      "halsteadEffort": 6568.02
+    },
+    {
+      "file": "components\\layout\\DashboardShell.tsx",
+      "function": "<anon method-13>",
+      "cyclomatic": 1,
+      "halsteadVolume": 6.34,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 3.17
+    },
+    {
+      "file": "components\\forms\\PatientUpdateForm.tsx",
+      "function": "toFormValues",
+      "cyclomatic": 1,
+      "halsteadVolume": 370.88,
+      "halsteadDifficulty": 9.05,
+      "halsteadEffort": 3357.45
+    },
+    {
+      "file": "components\\forms\\PatientUpdateForm.tsx",
+      "function": "validateForm",
+      "cyclomatic": 6,
+      "halsteadVolume": 298.68,
+      "halsteadDifficulty": 9.54,
+      "halsteadEffort": 2848.93
+    },
+    {
+      "file": "components\\forms\\PatientUpdateForm.tsx",
+      "function": "hasErrors",
+      "cyclomatic": 1,
+      "halsteadVolume": 31.7,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 63.4
+    },
+    {
+      "file": "components\\forms\\PatientUpdateForm.tsx",
+      "function": "buildChangedFields",
+      "cyclomatic": 12,
+      "halsteadVolume": 751.09,
+      "halsteadDifficulty": 22.5,
+      "halsteadEffort": 16899.44
+    },
+    {
+      "file": "components\\forms\\PatientUpdateForm.tsx",
+      "function": "PatientUpdateForm",
+      "cyclomatic": 2,
+      "halsteadVolume": 4565.45,
+      "halsteadDifficulty": 27.21,
+      "halsteadEffort": 124245.59
+    },
+    {
+      "file": "components\\forms\\PatientUpdateForm.tsx",
+      "function": "<anon method-1>",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "components\\forms\\PatientUpdateForm.tsx",
+      "function": "handleChange",
+      "cyclomatic": 1,
+      "halsteadVolume": 66.61,
+      "halsteadDifficulty": 4.29,
+      "halsteadEffort": 285.46
+    },
+    {
+      "file": "components\\forms\\PatientUpdateForm.tsx",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 15.51,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 23.27
+    },
+    {
+      "file": "components\\forms\\PatientUpdateForm.tsx",
+      "function": "<anon method-3>",
+      "cyclomatic": 1,
+      "halsteadVolume": 15.51,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 23.27
+    },
+    {
+      "file": "components\\forms\\PatientUpdateForm.tsx",
+      "function": "handleSubmit",
+      "cyclomatic": 5,
+      "halsteadVolume": 688.28,
+      "halsteadDifficulty": 11.71,
+      "halsteadEffort": 8057.92
+    },
+    {
+      "file": "components\\forms\\PatientRegistrationForm.tsx",
+      "function": "validateForm",
+      "cyclomatic": 7,
+      "halsteadVolume": 352.84,
+      "halsteadDifficulty": 9.6,
+      "halsteadEffort": 3387.24
+    },
+    {
+      "file": "components\\forms\\PatientRegistrationForm.tsx",
+      "function": "hasErrors",
+      "cyclomatic": 1,
+      "halsteadVolume": 31.7,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 63.4
+    },
+    {
+      "file": "components\\forms\\PatientRegistrationForm.tsx",
+      "function": "PatientRegistrationForm",
+      "cyclomatic": 3,
+      "halsteadVolume": 6802.99,
+      "halsteadDifficulty": 24.31,
+      "halsteadEffort": 165350.42
+    },
+    {
+      "file": "components\\forms\\PatientRegistrationForm.tsx",
+      "function": "handleChange",
+      "cyclomatic": 1,
+      "halsteadVolume": 66.61,
+      "halsteadDifficulty": 4.29,
+      "halsteadEffort": 285.46
+    },
+    {
+      "file": "components\\forms\\PatientRegistrationForm.tsx",
+      "function": "<anon method-1>",
+      "cyclomatic": 1,
+      "halsteadVolume": 15.51,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 23.27
+    },
+    {
+      "file": "components\\forms\\PatientRegistrationForm.tsx",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 15.51,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 23.27
+    },
+    {
+      "file": "components\\forms\\PatientRegistrationForm.tsx",
+      "function": "handleResetForm",
+      "cyclomatic": 1,
+      "halsteadVolume": 49.83,
+      "halsteadDifficulty": 1.13,
+      "halsteadEffort": 56.06
+    },
+    {
+      "file": "components\\forms\\PatientRegistrationForm.tsx",
+      "function": "handleSubmit",
+      "cyclomatic": 4,
+      "halsteadVolume": 538.79,
+      "halsteadDifficulty": 9.56,
+      "halsteadEffort": 5150.25
+    },
+    {
+      "file": "components\\forms\\LoginForm.tsx",
+      "function": "validateForm",
+      "cyclomatic": 3,
+      "halsteadVolume": 113.3,
+      "halsteadDifficulty": 7.43,
+      "halsteadEffort": 841.66
+    },
+    {
+      "file": "components\\forms\\LoginForm.tsx",
+      "function": "hasErrors",
+      "cyclomatic": 1,
+      "halsteadVolume": 31.7,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 63.4
+    },
+    {
+      "file": "components\\forms\\LoginForm.tsx",
+      "function": "LoginForm",
+      "cyclomatic": 5,
+      "halsteadVolume": 2238.98,
+      "halsteadDifficulty": 15.95,
+      "halsteadEffort": 35719.53
+    },
+    {
+      "file": "components\\forms\\LoginForm.tsx",
+      "function": "handleChange",
+      "cyclomatic": 1,
+      "halsteadVolume": 66.61,
+      "halsteadDifficulty": 4.29,
+      "halsteadEffort": 285.46
+    },
+    {
+      "file": "components\\forms\\LoginForm.tsx",
+      "function": "<anon method-1>",
+      "cyclomatic": 1,
+      "halsteadVolume": 15.51,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 23.27
+    },
+    {
+      "file": "components\\forms\\LoginForm.tsx",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 15.51,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 23.27
+    },
+    {
+      "file": "components\\forms\\LoginForm.tsx",
+      "function": "handleSubmit",
+      "cyclomatic": 3,
+      "halsteadVolume": 458.46,
+      "halsteadDifficulty": 8.27,
+      "halsteadEffort": 3792.68
+    },
+    {
+      "file": "components\\forms\\LoginForm.tsx",
+      "function": "<anon method-3>",
+      "cyclomatic": 1,
+      "halsteadVolume": 8,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 8
+    },
+    {
+      "file": "components\\forms\\LoginForm.tsx",
+      "function": "<anon method-4>",
+      "cyclomatic": 1,
+      "halsteadVolume": 2,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 1
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordSections.tsx",
+      "function": "clinicalFormText",
+      "cyclomatic": 2,
+      "halsteadVolume": 74.23,
+      "halsteadDifficulty": 5.14,
+      "halsteadEffort": 381.76
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordSections.tsx",
+      "function": "clinicalOptionalPair",
+      "cyclomatic": 3,
+      "halsteadVolume": 102.8,
+      "halsteadDifficulty": 9.33,
+      "halsteadEffort": 959.45
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordSections.tsx",
+      "function": "AmendmentForm",
+      "cyclomatic": 4,
+      "halsteadVolume": 3103.11,
+      "halsteadDifficulty": 22.29,
+      "halsteadEffort": 69154.93
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordSections.tsx",
+      "function": "submit",
+      "cyclomatic": 5,
+      "halsteadVolume": 573.24,
+      "halsteadDifficulty": 14.23,
+      "halsteadEffort": 8159.12
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordSections.tsx",
+      "function": "DiagnosisCard",
+      "cyclomatic": 5,
+      "halsteadVolume": 2028.26,
+      "halsteadDifficulty": 13.97,
+      "halsteadEffort": 28342.29
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordSections.tsx",
+      "function": "submit",
+      "cyclomatic": 1,
+      "halsteadVolume": 213.03,
+      "halsteadDifficulty": 6.6,
+      "halsteadEffort": 1406
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordSections.tsx",
+      "function": "DiagnosesSection",
+      "cyclomatic": 3,
+      "halsteadVolume": 1648.16,
+      "halsteadDifficulty": 19.28,
+      "halsteadEffort": 31774.46
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordSections.tsx",
+      "function": "submit",
+      "cyclomatic": 2,
+      "halsteadVolume": 252.66,
+      "halsteadDifficulty": 6.67,
+      "halsteadEffort": 1684.43
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordSections.tsx",
+      "function": "<anon method-1>",
+      "cyclomatic": 1,
+      "halsteadVolume": 85.11,
+      "halsteadDifficulty": 3.33,
+      "halsteadEffort": 283.7
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordSections.tsx",
+      "function": "ConsultationNoteCard",
+      "cyclomatic": 7,
+      "halsteadVolume": 2943.56,
+      "halsteadDifficulty": 16.05,
+      "halsteadEffort": 47251
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordSections.tsx",
+      "function": "submit",
+      "cyclomatic": 1,
+      "halsteadVolume": 290,
+      "halsteadDifficulty": 6.85,
+      "halsteadEffort": 1985.87
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordSections.tsx",
+      "function": "ConsultationNotesSection",
+      "cyclomatic": 3,
+      "halsteadVolume": 2089,
+      "halsteadDifficulty": 19.73,
+      "halsteadEffort": 41222.97
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordSections.tsx",
+      "function": "submit",
+      "cyclomatic": 2,
+      "halsteadVolume": 330,
+      "halsteadDifficulty": 6.5,
+      "halsteadEffort": 2145
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordSections.tsx",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 85.11,
+      "halsteadDifficulty": 3.33,
+      "halsteadEffort": 283.7
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordSections.tsx",
+      "function": "TreatmentPlanCard",
+      "cyclomatic": 5,
+      "halsteadVolume": 2040.01,
+      "halsteadDifficulty": 13.9,
+      "halsteadEffort": 28361.84
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordSections.tsx",
+      "function": "submit",
+      "cyclomatic": 2,
+      "halsteadVolume": 264.97,
+      "halsteadDifficulty": 8.68,
+      "halsteadEffort": 2301.07
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordSections.tsx",
+      "function": "TreatmentPlansSection",
+      "cyclomatic": 3,
+      "halsteadVolume": 1643.7,
+      "halsteadDifficulty": 18.38,
+      "halsteadEffort": 30203.01
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordSections.tsx",
+      "function": "submit",
+      "cyclomatic": 3,
+      "halsteadVolume": 304.23,
+      "halsteadDifficulty": 8.5,
+      "halsteadEffort": 2585.93
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordSections.tsx",
+      "function": "<anon method-3>",
+      "cyclomatic": 1,
+      "halsteadVolume": 85.11,
+      "halsteadDifficulty": 3.33,
+      "halsteadEffort": 283.7
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordSections.tsx",
+      "function": "AmendmentsSection",
+      "cyclomatic": 2,
+      "halsteadVolume": 387.74,
+      "halsteadDifficulty": 11.3,
+      "halsteadEffort": 4383.2
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordSections.tsx",
+      "function": "<anon method-4>",
+      "cyclomatic": 1,
+      "halsteadVolume": 510.53,
+      "halsteadDifficulty": 7.45,
+      "halsteadEffort": 3802.54
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordPanel.tsx",
+      "function": "formatFieldErrors",
+      "cyclomatic": 2,
+      "halsteadVolume": 94.01,
+      "halsteadDifficulty": 4.44,
+      "halsteadEffort": 417.83
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordPanel.tsx",
+      "function": "<anon method-1>",
+      "cyclomatic": 1,
+      "halsteadVolume": 31.7,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 63.4
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordPanel.tsx",
+      "function": "ClinicalRecordPanel",
+      "cyclomatic": 9,
+      "halsteadVolume": 1902.9,
+      "halsteadDifficulty": 20.25,
+      "halsteadEffort": 38533.73
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordPanel.tsx",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 36.54,
+      "halsteadDifficulty": 4.67,
+      "halsteadEffort": 170.53
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordPanel.tsx",
+      "function": "loadRecord",
+      "cyclomatic": 8,
+      "halsteadVolume": 433.4,
+      "halsteadDifficulty": 12.19,
+      "halsteadEffort": 5282.1
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordPanel.tsx",
+      "function": "<anon method-3>",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordPanel.tsx",
+      "function": "<anon method-4>",
+      "cyclomatic": 8,
+      "halsteadVolume": 644.55,
+      "halsteadDifficulty": 14,
+      "halsteadEffort": 9023.66
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordPanel.tsx",
+      "function": "<anon method-5>",
+      "cyclomatic": 1,
+      "halsteadVolume": 8,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 8
+    },
+    {
+      "file": "components\\clinical\\ClinicalRecordPanel.tsx",
+      "function": "<anon method-6>",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "components\\clinical\\ClinicalEncountersPanel.tsx",
+      "function": "encounterDateValue",
+      "cyclomatic": 1,
+      "halsteadVolume": 19.65,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 29.48
+    },
+    {
+      "file": "components\\clinical\\ClinicalEncountersPanel.tsx",
+      "function": "formatEncounterDate",
+      "cyclomatic": 1,
+      "halsteadVolume": 131.77,
+      "halsteadDifficulty": 5.63,
+      "halsteadEffort": 741.2
+    },
+    {
+      "file": "components\\clinical\\ClinicalEncountersPanel.tsx",
+      "function": "ClinicalEncountersPanel",
+      "cyclomatic": 6,
+      "halsteadVolume": 2016.95,
+      "halsteadDifficulty": 16.41,
+      "halsteadEffort": 33088.12
+    },
+    {
+      "file": "components\\clinical\\ClinicalEncountersPanel.tsx",
+      "function": "<anon method-1>",
+      "cyclomatic": 1,
+      "halsteadVolume": 36.54,
+      "halsteadDifficulty": 4.67,
+      "halsteadEffort": 170.53
+    },
+    {
+      "file": "components\\clinical\\ClinicalEncountersPanel.tsx",
+      "function": "fetchEncounters",
+      "cyclomatic": 8,
+      "halsteadVolume": 476.82,
+      "halsteadDifficulty": 13.81,
+      "halsteadEffort": 6586.11
+    },
+    {
+      "file": "components\\clinical\\ClinicalEncountersPanel.tsx",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "components\\clinical\\ClinicalEncountersPanel.tsx",
+      "function": "submitUpdate",
+      "cyclomatic": 6,
+      "halsteadVolume": 600.79,
+      "halsteadDifficulty": 12.5,
+      "halsteadEffort": 7509.85
+    },
+    {
+      "file": "components\\clinical\\ClinicalEncountersPanel.tsx",
+      "function": "<anon method-3>",
+      "cyclomatic": 1,
+      "halsteadVolume": 10,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 15
+    },
+    {
+      "file": "components\\clinical\\ClinicalEncountersPanel.tsx",
+      "function": "<anon method-4>",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "components\\clinical\\ClinicalEncountersPanel.tsx",
+      "function": "createEncounter",
+      "cyclomatic": 4,
+      "halsteadVolume": 444.84,
+      "halsteadDifficulty": 9.48,
+      "halsteadEffort": 4218.81
+    },
+    {
+      "file": "components\\clinical\\ClinicalEncountersPanel.tsx",
+      "function": "<anon method-5>",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "components\\clinical\\ClinicalEncountersPanel.tsx",
+      "function": "<anon method-6>",
+      "cyclomatic": 1,
+      "halsteadVolume": 18.09,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 18.09
+    },
+    {
+      "file": "components\\clinical\\ClinicalEncountersPanel.tsx",
+      "function": "<anon method-7>",
+      "cyclomatic": 9,
+      "halsteadVolume": 2403.39,
+      "halsteadDifficulty": 26.27,
+      "halsteadEffort": 63143.61
+    },
+    {
+      "file": "components\\clinical\\ClinicalEncountersPanel.tsx",
+      "function": "<anon method-8>",
+      "cyclomatic": 1,
+      "halsteadVolume": 33.22,
+      "halsteadDifficulty": 2.5,
+      "halsteadEffort": 83.05
+    },
+    {
+      "file": "components\\clinical\\ClinicalEncountersPanel.tsx",
+      "function": "<anon method-9>",
+      "cyclomatic": 1,
+      "halsteadVolume": 33.22,
+      "halsteadDifficulty": 2.5,
+      "halsteadEffort": 83.05
+    },
+    {
+      "file": "components\\clinical\\ClinicalEncountersPanel.tsx",
+      "function": "<anon method-10>",
+      "cyclomatic": 1,
+      "halsteadVolume": 33.22,
+      "halsteadDifficulty": 2.5,
+      "halsteadEffort": 83.05
+    },
+    {
+      "file": "components\\clinical\\ClinicalEncountersPanel.tsx",
+      "function": "<anon method-11>",
+      "cyclomatic": 1,
+      "halsteadVolume": 8,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 8
+    },
+    {
+      "file": "components\\clinical\\ClinicalEncountersPanel.tsx",
+      "function": "<anon method-12>",
+      "cyclomatic": 1,
+      "halsteadVolume": 39.86,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 79.73
+    },
+    {
+      "file": "components\\clinical\\ClinicalEncountersPanel.tsx",
+      "function": "<anon method-13>",
+      "cyclomatic": 1,
+      "halsteadVolume": 33.22,
+      "halsteadDifficulty": 2.5,
+      "halsteadEffort": 83.05
+    },
+    {
+      "file": "components\\clinical\\ClinicalEncountersPanel.tsx",
+      "function": "<anon method-14>",
+      "cyclomatic": 1,
+      "halsteadVolume": 18.09,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 18.09
+    },
+    {
+      "file": "components\\clinical\\ClinicalEncountersPanel.tsx",
+      "function": "<anon method-15>",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "lib\\patientAuthorization.ts",
+      "function": "authenticatePatientRequest",
+      "cyclomatic": 3,
+      "halsteadVolume": 285.29,
+      "halsteadDifficulty": 7.5,
+      "halsteadEffort": 2139.7
+    },
+    {
+      "file": "lib\\patientAuthorization.ts",
+      "function": "authorizePatientRequest",
+      "cyclomatic": 3,
+      "halsteadVolume": 131.69,
+      "halsteadDifficulty": 4.38,
+      "halsteadEffort": 576.13
+    },
+    {
+      "file": "lib\\patientAuthorization.ts",
+      "function": "isPatientUpdateAuthorized",
+      "cyclomatic": 7,
+      "halsteadVolume": 315.77,
+      "halsteadDifficulty": 9.47,
+      "halsteadEffort": 2991.03
+    },
+    {
+      "file": "lib\\patientAuthorization.ts",
+      "function": "<anon method-1>",
+      "cyclomatic": 1,
+      "halsteadVolume": 11.61,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 11.61
+    },
+    {
+      "file": "lib\\patientAuthorization.ts",
+      "function": "<anon method-2>",
+      "cyclomatic": 2,
+      "halsteadVolume": 27,
+      "halsteadDifficulty": 2.5,
+      "halsteadEffort": 67.5
+    },
+    {
+      "file": "lib\\patientAuthorization.ts",
+      "function": "isPatientRoleAllowed",
+      "cyclomatic": 1,
+      "halsteadVolume": 15.51,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 23.27
+    },
+    {
+      "file": "lib\\password.ts",
+      "function": "hashPassword",
+      "cyclomatic": 1,
+      "halsteadVolume": 19.65,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 29.48
+    },
+    {
+      "file": "lib\\password.ts",
+      "function": "comparePassword",
+      "cyclomatic": 1,
+      "halsteadVolume": 19.65,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 29.48
+    },
+    {
+      "file": "lib\\mongodb.ts",
+      "function": "connectToDatabase",
+      "cyclomatic": 3,
+      "halsteadVolume": 148,
+      "halsteadDifficulty": 9.5,
+      "halsteadEffort": 1406
+    },
+    {
+      "file": "lib\\jwt.ts",
+      "function": "signToken",
+      "cyclomatic": 1,
+      "halsteadVolume": 98.1,
+      "halsteadDifficulty": 3.5,
+      "halsteadEffort": 343.35
+    },
+    {
+      "file": "lib\\jwt.ts",
+      "function": "verifyToken",
+      "cyclomatic": 7,
+      "halsteadVolume": 554.97,
+      "halsteadDifficulty": 15.94,
+      "halsteadEffort": 8844.79
+    },
+    {
+      "file": "lib\\jwt.ts",
+      "function": "extractTokenFromCookie",
+      "cyclomatic": 3,
+      "halsteadVolume": 164.23,
+      "halsteadDifficulty": 8.5,
+      "halsteadEffort": 1395.98
+    },
+    {
+      "file": "lib\\jwt.ts",
+      "function": "<anon method-1>",
+      "cyclomatic": 1,
+      "halsteadVolume": 8,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 8
+    },
+    {
+      "file": "lib\\jwt.ts",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 24,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 48
+    },
+    {
+      "file": "lib\\clinicalEncounterHttp.ts",
+      "function": "readClinicalRequestBody",
+      "cyclomatic": 2,
+      "halsteadVolume": 136.16,
+      "halsteadDifficulty": 5.63,
+      "halsteadEffort": 765.91
+    },
+    {
+      "file": "lib\\clinicalEncounterHttp.ts",
+      "function": "clinicalFailureResponse",
+      "cyclomatic": 1,
+      "halsteadVolume": 46.51,
+      "halsteadDifficulty": 2.67,
+      "halsteadEffort": 124.02
+    },
+    {
+      "file": "lib\\clinicalEncounterAuthorization.ts",
+      "function": "authenticateClinicalEncounterRequest",
+      "cyclomatic": 3,
+      "halsteadVolume": 340.06,
+      "halsteadDifficulty": 7.88,
+      "halsteadEffort": 2677.96
+    },
+    {
+      "file": "lib\\clinicalEncounterAuthorization.ts",
+      "function": "authorizeClinicalEncounterRole",
+      "cyclomatic": 2,
+      "halsteadVolume": 44.97,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 89.94
+    },
+    {
+      "file": "services\\patientService.ts",
+      "function": "<anon method-1>",
+      "cyclomatic": 5,
+      "halsteadVolume": 927.89,
+      "halsteadDifficulty": 14.27,
+      "halsteadEffort": 13236.95
+    },
+    {
+      "file": "services\\patientService.ts",
+      "function": "validateRegistrationInput",
+      "cyclomatic": 4,
+      "halsteadVolume": 262.33,
+      "halsteadDifficulty": 12.13,
+      "halsteadEffort": 3182.95
+    },
+    {
+      "file": "services\\patientService.ts",
+      "function": "hasValidationErrors",
+      "cyclomatic": 1,
+      "halsteadVolume": 31.7,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 63.4
+    },
+    {
+      "file": "services\\patientService.ts",
+      "function": "registerPatient",
+      "cyclomatic": 9,
+      "halsteadVolume": 1482,
+      "halsteadDifficulty": 28.08,
+      "halsteadEffort": 41611.27
+    },
+    {
+      "file": "services\\patientService.ts",
+      "function": "validateUpdateInput",
+      "cyclomatic": 4,
+      "halsteadVolume": 262.33,
+      "halsteadDifficulty": 12.13,
+      "halsteadEffort": 3182.95
+    },
+    {
+      "file": "services\\patientService.ts",
+      "function": "hasUpdateValidationErrors",
+      "cyclomatic": 1,
+      "halsteadVolume": 31.7,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 63.4
+    },
+    {
+      "file": "services\\patientService.ts",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 8,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 8
+    },
+    {
+      "file": "services\\patientService.ts",
+      "function": "<anon method-3>",
+      "cyclomatic": 1,
+      "halsteadVolume": 8,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 8
+    },
+    {
+      "file": "services\\patientService.ts",
+      "function": "<anon method-4>",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "services\\patientService.ts",
+      "function": "<anon method-5>",
+      "cyclomatic": 1,
+      "halsteadVolume": 0,
+      "halsteadDifficulty": 0,
+      "halsteadEffort": 0
+    },
+    {
+      "file": "services\\patientService.ts",
+      "function": "<anon method-6>",
+      "cyclomatic": 1,
+      "halsteadVolume": 8,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 8
+    },
+    {
+      "file": "services\\patientService.ts",
+      "function": "<anon method-7>",
+      "cyclomatic": 1,
+      "halsteadVolume": 8,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 8
+    },
+    {
+      "file": "services\\patientService.ts",
+      "function": "<anon method-8>",
+      "cyclomatic": 2,
+      "halsteadVolume": 25.27,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 37.9
+    },
+    {
+      "file": "services\\patientService.ts",
+      "function": "<anon method-9>",
+      "cyclomatic": 1,
+      "halsteadVolume": 8,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 8
+    },
+    {
+      "file": "services\\patientService.ts",
+      "function": "<anon method-10>",
+      "cyclomatic": 1,
+      "halsteadVolume": 8,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 8
+    },
+    {
+      "file": "services\\patientService.ts",
+      "function": "<anon method-11>",
+      "cyclomatic": 1,
+      "halsteadVolume": 8,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 8
+    },
+    {
+      "file": "services\\patientService.ts",
+      "function": "<anon method-12>",
+      "cyclomatic": 1,
+      "halsteadVolume": 0,
+      "halsteadDifficulty": 0,
+      "halsteadEffort": 0
+    },
+    {
+      "file": "services\\patientService.ts",
+      "function": "buildUpdatePayload",
+      "cyclomatic": 2,
+      "halsteadVolume": 116,
+      "halsteadDifficulty": 9,
+      "halsteadEffort": 1044
+    },
+    {
+      "file": "services\\patientService.ts",
+      "function": "updatePatient",
+      "cyclomatic": 14,
+      "halsteadVolume": 1978.03,
+      "halsteadDifficulty": 25.74,
+      "halsteadEffort": 50910.04
+    },
+    {
+      "file": "services\\patientService.ts",
+      "function": "deletePatient",
+      "cyclomatic": 2,
+      "halsteadVolume": 228.24,
+      "halsteadDifficulty": 8.59,
+      "halsteadEffort": 1961.39
+    },
+    {
+      "file": "services\\patientSearchService.ts",
+      "function": "escapeRegex",
+      "cyclomatic": 1,
+      "halsteadVolume": 19.65,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 29.48
+    },
+    {
+      "file": "services\\patientSearchService.ts",
+      "function": "buildPatientSearchFilter",
+      "cyclomatic": 7,
+      "halsteadVolume": 818.91,
+      "halsteadDifficulty": 17.59,
+      "halsteadEffort": 14401.6
+    },
+    {
+      "file": "services\\patientSearchService.ts",
+      "function": "mapToSearchResult",
+      "cyclomatic": 1,
+      "halsteadVolume": 103.96,
+      "halsteadDifficulty": 5.71,
+      "halsteadEffort": 594.08
+    },
+    {
+      "file": "services\\patientSearchService.ts",
+      "function": "mapToDetailResponse",
+      "cyclomatic": 1,
+      "halsteadVolume": 325.03,
+      "halsteadDifficulty": 6.72,
+      "halsteadEffort": 2183.8
+    },
+    {
+      "file": "services\\patientSearchService.ts",
+      "function": "searchPatients",
+      "cyclomatic": 3,
+      "halsteadVolume": 719.36,
+      "halsteadDifficulty": 16.83,
+      "halsteadEffort": 12105.82
+    },
+    {
+      "file": "services\\patientSearchService.ts",
+      "function": "getPatientById",
+      "cyclomatic": 3,
+      "halsteadVolume": 238.42,
+      "halsteadDifficulty": 7.2,
+      "halsteadEffort": 1716.61
+    },
+    {
+      "file": "services\\patientSearchService.ts",
+      "function": "mapToReportItem",
+      "cyclomatic": 1,
+      "halsteadVolume": 155.42,
+      "halsteadDifficulty": 5.33,
+      "halsteadEffort": 828.9
+    },
+    {
+      "file": "services\\patientSearchService.ts",
+      "function": "getPatientReport",
+      "cyclomatic": 1,
+      "halsteadVolume": 148.68,
+      "halsteadDifficulty": 4.67,
+      "halsteadEffort": 693.83
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "normalizeSnapshot",
+      "cyclomatic": 1,
+      "halsteadVolume": 212.55,
+      "halsteadDifficulty": 8.75,
+      "halsteadEffort": 1859.8
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "toMongoAuthoredEntry",
+      "cyclomatic": 1,
+      "halsteadVolume": 76.11,
+      "halsteadDifficulty": 6.6,
+      "halsteadEffort": 502.31
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "applyEntryUpdate",
+      "cyclomatic": 4,
+      "halsteadVolume": 779,
+      "halsteadDifficulty": 17,
+      "halsteadEffort": 13242.95
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "amendmentTargetArray",
+      "cyclomatic": 4,
+      "halsteadVolume": 46.51,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 69.76
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "amendmentTargetIdField",
+      "cyclomatic": 4,
+      "halsteadVolume": 46.51,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 69.76
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "isoDate",
+      "cyclomatic": 2,
+      "halsteadVolume": 47.55,
+      "halsteadDifficulty": 7,
+      "halsteadEffort": 332.84
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "dateOnly",
+      "cyclomatic": 2,
+      "halsteadVolume": 69.19,
+      "halsteadDifficulty": 4.58,
+      "halsteadEffort": 317.12
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "toResponse",
+      "cyclomatic": 2,
+      "halsteadVolume": 369.21,
+      "halsteadDifficulty": 13.77,
+      "halsteadEffort": 5082.02
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "<anon method-1>",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 23.27,
+      "halsteadDifficulty": 1.25,
+      "halsteadEffort": 29.08
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "<anon method-3>",
+      "cyclomatic": 3,
+      "halsteadVolume": 267.62,
+      "halsteadDifficulty": 9.33,
+      "halsteadEffort": 2497.78
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "<anon method-4>",
+      "cyclomatic": 5,
+      "halsteadVolume": 399.7,
+      "halsteadDifficulty": 11,
+      "halsteadEffort": 4396.71
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "<anon method-5>",
+      "cyclomatic": 3,
+      "halsteadVolume": 280.93,
+      "halsteadDifficulty": 8.88,
+      "halsteadEffort": 2495.91
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "toAmendmentResponse",
+      "cyclomatic": 7,
+      "halsteadVolume": 703.22,
+      "halsteadDifficulty": 19.54,
+      "halsteadEffort": 13742.14
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "validationErrors",
+      "cyclomatic": 1,
+      "halsteadVolume": 159.91,
+      "halsteadDifficulty": 9.78,
+      "halsteadEffort": 1563.58
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "failure",
+      "cyclomatic": 1,
+      "halsteadVolume": 33,
+      "halsteadDifficulty": 2.4,
+      "halsteadEffort": 79.2
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "authorizedRecord",
+      "cyclomatic": 6,
+      "halsteadVolume": 614.01,
+      "halsteadDifficulty": 9.62,
+      "halsteadEffort": 5907.18
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "isDoctorActor",
+      "cyclomatic": 1,
+      "halsteadVolume": 22.46,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 33.69
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "isDoctorUser",
+      "cyclomatic": 2,
+      "halsteadVolume": 38.04,
+      "halsteadDifficulty": 3.75,
+      "halsteadEffort": 142.65
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "validateMutationTarget",
+      "cyclomatic": 7,
+      "halsteadVolume": 343.02,
+      "halsteadDifficulty": 9,
+      "halsteadEffort": 3087.17
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "writeValidated",
+      "cyclomatic": 6,
+      "halsteadVolume": 811.44,
+      "halsteadDifficulty": 11,
+      "halsteadEffort": 8925.83
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "validateMutationEntryTarget",
+      "cyclomatic": 9,
+      "halsteadVolume": 408.07,
+      "halsteadDifficulty": 7.81,
+      "halsteadEffort": 3186.84
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "<anon method-6>",
+      "cyclomatic": 1,
+      "halsteadVolume": 16.25,
+      "halsteadDifficulty": 1.33,
+      "halsteadEffort": 21.67
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "<anon method-7>",
+      "cyclomatic": 1,
+      "halsteadVolume": 16.25,
+      "halsteadDifficulty": 1.33,
+      "halsteadEffort": 21.67
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "<anon method-8>",
+      "cyclomatic": 1,
+      "halsteadVolume": 16.25,
+      "halsteadDifficulty": 1.33,
+      "halsteadEffort": 21.67
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "hasAmendmentTarget",
+      "cyclomatic": 4,
+      "halsteadVolume": 151.24,
+      "halsteadDifficulty": 4.64,
+      "halsteadEffort": 701.19
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "<anon method-9>",
+      "cyclomatic": 1,
+      "halsteadVolume": 18.09,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 18.09
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "<anon method-10>",
+      "cyclomatic": 1,
+      "halsteadVolume": 18.09,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 18.09
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "<anon method-11>",
+      "cyclomatic": 1,
+      "halsteadVolume": 18.09,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 18.09
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "authoredFields",
+      "cyclomatic": 1,
+      "halsteadVolume": 106.61,
+      "halsteadDifficulty": 3.2,
+      "halsteadEffort": 341.14
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "withNewId",
+      "cyclomatic": 1,
+      "halsteadVolume": 27,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 54
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "getClinicalRecord",
+      "cyclomatic": 10,
+      "halsteadVolume": 784.73,
+      "halsteadDifficulty": 14.01,
+      "halsteadEffort": 10996.48
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "addDiagnosis",
+      "cyclomatic": 1,
+      "halsteadVolume": 43.02,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 64.53
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "<anon method-12>",
+      "cyclomatic": 1,
+      "halsteadVolume": 206.72,
+      "halsteadDifficulty": 7.88,
+      "halsteadEffort": 1627.89
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "updateDiagnosis",
+      "cyclomatic": 2,
+      "halsteadVolume": 137.55,
+      "halsteadDifficulty": 3,
+      "halsteadEffort": 412.65
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "<anon method-13>",
+      "cyclomatic": 1,
+      "halsteadVolume": 153.8,
+      "halsteadDifficulty": 6.11,
+      "halsteadEffort": 939.28
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "addConsultationNote",
+      "cyclomatic": 1,
+      "halsteadVolume": 43.02,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 64.53
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "<anon method-14>",
+      "cyclomatic": 1,
+      "halsteadVolume": 165.06,
+      "halsteadDifficulty": 6.07,
+      "halsteadEffort": 1002.14
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "updateConsultationNote",
+      "cyclomatic": 2,
+      "halsteadVolume": 137.55,
+      "halsteadDifficulty": 3,
+      "halsteadEffort": 412.65
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "<anon method-15>",
+      "cyclomatic": 1,
+      "halsteadVolume": 153.8,
+      "halsteadDifficulty": 6.11,
+      "halsteadEffort": 939.28
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "addTreatmentPlan",
+      "cyclomatic": 1,
+      "halsteadVolume": 43.02,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 64.53
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "<anon method-16>",
+      "cyclomatic": 2,
+      "halsteadVolume": 252.66,
+      "halsteadDifficulty": 10.29,
+      "halsteadEffort": 2600.95
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "updateTreatmentPlan",
+      "cyclomatic": 2,
+      "halsteadVolume": 137.55,
+      "halsteadDifficulty": 3,
+      "halsteadEffort": 412.65
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "<anon method-17>",
+      "cyclomatic": 1,
+      "halsteadVolume": 153.8,
+      "halsteadDifficulty": 6.11,
+      "halsteadEffort": 939.28
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "appendClinicalAmendment",
+      "cyclomatic": 1,
+      "halsteadVolume": 43.02,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 64.53
+    },
+    {
+      "file": "services\\clinicalRecordService.ts",
+      "function": "<anon method-18>",
+      "cyclomatic": 1,
+      "halsteadVolume": 190.2,
+      "halsteadDifficulty": 6.88,
+      "halsteadEffort": 1307.59
+    },
+    {
+      "file": "services\\clinicalEncounterService.ts",
+      "function": "<anon method-1>",
+      "cyclomatic": 7,
+      "halsteadVolume": 1569.89,
+      "halsteadDifficulty": 13.58,
+      "halsteadEffort": 21317.46
+    },
+    {
+      "file": "services\\clinicalEncounterService.ts",
+      "function": "resolveEncounterReferences",
+      "cyclomatic": 2,
+      "halsteadVolume": 641.69,
+      "halsteadDifficulty": 12,
+      "halsteadEffort": 7700.23
+    },
+    {
+      "file": "services\\clinicalEncounterService.ts",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "services\\clinicalEncounterService.ts",
+      "function": "<anon method-3>",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "services\\clinicalEncounterService.ts",
+      "function": "<anon method-4>",
+      "cyclomatic": 1,
+      "halsteadVolume": 30,
+      "halsteadDifficulty": 2.5,
+      "halsteadEffort": 75
+    },
+    {
+      "file": "services\\clinicalEncounterService.ts",
+      "function": "<anon method-5>",
+      "cyclomatic": 1,
+      "halsteadVolume": 30,
+      "halsteadDifficulty": 2.5,
+      "halsteadEffort": 75
+    },
+    {
+      "file": "services\\clinicalEncounterService.ts",
+      "function": "<anon method-6>",
+      "cyclomatic": 4,
+      "halsteadVolume": 525.04,
+      "halsteadDifficulty": 17.6,
+      "halsteadEffort": 9240.71
+    },
+    {
+      "file": "services\\clinicalEncounterService.ts",
+      "function": "toResponse",
+      "cyclomatic": 2,
+      "halsteadVolume": 306.5,
+      "halsteadDifficulty": 9.84,
+      "halsteadEffort": 3017.05
+    },
+    {
+      "file": "services\\clinicalEncounterService.ts",
+      "function": "validationErrors",
+      "cyclomatic": 1,
+      "halsteadVolume": 159.91,
+      "halsteadDifficulty": 9.78,
+      "halsteadEffort": 1563.58
+    },
+    {
+      "file": "services\\clinicalEncounterService.ts",
+      "function": "failure",
+      "cyclomatic": 1,
+      "halsteadVolume": 33,
+      "halsteadDifficulty": 2.4,
+      "halsteadEffort": 79.2
+    },
+    {
+      "file": "services\\clinicalEncounterService.ts",
+      "function": "findAuthorizedUser",
+      "cyclomatic": 3,
+      "halsteadVolume": 100,
+      "halsteadDifficulty": 7.71,
+      "halsteadEffort": 771.43
+    },
+    {
+      "file": "services\\clinicalEncounterService.ts",
+      "function": "hasMissingRevision",
+      "cyclomatic": 1,
+      "halsteadVolume": 19.65,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 39.3
+    },
+    {
+      "file": "services\\clinicalEncounterService.ts",
+      "function": "<anon method-7>",
+      "cyclomatic": 1,
+      "halsteadVolume": 11.61,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 11.61
+    },
+    {
+      "file": "services\\clinicalEncounterService.ts",
+      "function": "validateUpdateTarget",
+      "cyclomatic": 10,
+      "halsteadVolume": 468.05,
+      "halsteadDifficulty": 10.21,
+      "halsteadEffort": 4777.98
+    },
+    {
+      "file": "services\\clinicalEncounterService.ts",
+      "function": "createClinicalEncounter",
+      "cyclomatic": 6,
+      "halsteadVolume": 718.25,
+      "halsteadDifficulty": 14.89,
+      "halsteadEffort": 10694.02
+    },
+    {
+      "file": "services\\clinicalEncounterService.ts",
+      "function": "getClinicalEncounters",
+      "cyclomatic": 10,
+      "halsteadVolume": 1043.81,
+      "halsteadDifficulty": 17.77,
+      "halsteadEffort": 18551.35
+    },
+    {
+      "file": "services\\clinicalEncounterService.ts",
+      "function": "getClinicalEncounter",
+      "cyclomatic": 9,
+      "halsteadVolume": 714.73,
+      "halsteadDifficulty": 12.49,
+      "halsteadEffort": 8924.41
+    },
+    {
+      "file": "services\\clinicalEncounterService.ts",
+      "function": "updateClinicalEncounter",
+      "cyclomatic": 9,
+      "halsteadVolume": 1199.2,
+      "halsteadDifficulty": 16.37,
+      "halsteadEffort": 19631.36
+    },
+    {
+      "file": "services\\authService.ts",
+      "function": "login",
+      "cyclomatic": 5,
+      "halsteadVolume": 729.32,
+      "halsteadDifficulty": 12.78,
+      "halsteadEffort": 9319.13
+    },
+    {
+      "file": "services\\authService.ts",
+      "function": "getUserById",
+      "cyclomatic": 2,
+      "halsteadVolume": 212.61,
+      "halsteadDifficulty": 7.39,
+      "halsteadEffort": 1571.78
+    },
+    {
+      "file": "utils\\patientStatus.ts",
+      "function": "isAllowedPatientStatusTransition",
+      "cyclomatic": 1,
+      "halsteadVolume": 8,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 8
+    },
+    {
+      "file": "utils\\generatePatientId.ts",
+      "function": "generatePatientId",
+      "cyclomatic": 1,
+      "halsteadVolume": 22.46,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 44.92
+    },
+    {
+      "file": "utils\\generateClinicalEncounterId.ts",
+      "function": "generateClinicalEncounterId",
+      "cyclomatic": 1,
+      "halsteadVolume": 19.65,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 39.3
+    },
+    {
+      "file": "utils\\clinicalEncounterStatus.ts",
+      "function": "isAllowedClinicalEncounterTransition",
+      "cyclomatic": 1,
+      "halsteadVolume": 24,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 48
+    },
+    {
+      "file": "utils\\apiResponse.ts",
+      "function": "successResponse",
+      "cyclomatic": 1,
+      "halsteadVolume": 57.36,
+      "halsteadDifficulty": 3.57,
+      "halsteadEffort": 204.85
+    },
+    {
+      "file": "utils\\apiResponse.ts",
+      "function": "errorResponse",
+      "cyclomatic": 1,
+      "halsteadVolume": 57.36,
+      "halsteadDifficulty": 3.57,
+      "halsteadEffort": 204.85
+    },
+    {
+      "file": "utils\\apiResponse.ts",
+      "function": "isMalformedJsonError",
+      "cyclomatic": 1,
+      "halsteadVolume": 8,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 8
+    },
+    {
+      "file": "utils\\apiResponse.ts",
+      "function": "toApiFieldErrors",
+      "cyclomatic": 2,
+      "halsteadVolume": 122.62,
+      "halsteadDifficulty": 5.33,
+      "halsteadEffort": 653.99
+    },
+    {
+      "file": "utils\\apiResponse.ts",
+      "function": "<anon method-1>",
+      "cyclomatic": 1,
+      "halsteadVolume": 8,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 8
+    },
+    {
+      "file": "utils\\apiResponse.ts",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 10,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 10
+    },
+    {
+      "file": "types\\patient.ts",
+      "function": "<anon method-1>",
+      "cyclomatic": 2,
+      "halsteadVolume": 58.81,
+      "halsteadDifficulty": 2.29,
+      "halsteadEffort": 134.42
+    },
+    {
+      "file": "types\\patient.ts",
+      "function": "<anon method-2>",
+      "cyclomatic": 2,
+      "halsteadVolume": 138.24,
+      "halsteadDifficulty": 7,
+      "halsteadEffort": 967.7
+    },
+    {
+      "file": "types\\index.ts",
+      "function": "<anon method-1>",
+      "cyclomatic": 1,
+      "halsteadVolume": 47.73,
+      "halsteadDifficulty": 3.75,
+      "halsteadEffort": 178.97
+    },
+    {
+      "file": "types\\clinicalEncounter.ts",
+      "function": "<anon method-1>",
+      "cyclomatic": 2,
+      "halsteadVolume": 138.24,
+      "halsteadDifficulty": 7,
+      "halsteadEffort": 967.7
+    },
+    {
+      "file": "types\\clinicalEncounter.ts",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 53.15,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 53.15
+    },
+    {
+      "file": "types\\clinicalEncounter.ts",
+      "function": "<anon method-3>",
+      "cyclomatic": 1,
+      "halsteadVolume": 42,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 42
+    },
+    {
+      "file": "types\\clinicalEncounter.ts",
+      "function": "<anon method-4>",
+      "cyclomatic": 2,
+      "halsteadVolume": 30.88,
+      "halsteadDifficulty": 2.25,
+      "halsteadEffort": 69.48
+    },
+    {
+      "file": "types\\clinicalEncounter.ts",
+      "function": "validateDiagnosisCodePair",
+      "cyclomatic": 2,
+      "halsteadVolume": 114.69,
+      "halsteadDifficulty": 5.09,
+      "halsteadEffort": 583.9
+    },
+    {
+      "file": "types\\clinicalEncounter.ts",
+      "function": "<anon method-5>",
+      "cyclomatic": 4,
+      "halsteadVolume": 72.91,
+      "halsteadDifficulty": 3,
+      "halsteadEffort": 218.72
+    },
+    {
+      "file": "types\\clinicalEncounter.ts",
+      "function": "<anon method-6>",
+      "cyclomatic": 1,
+      "halsteadVolume": 30,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 45
+    },
+    {
+      "file": "types\\clinicalEncounter.ts",
+      "function": "<anon method-7>",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "types\\clinicalEncounter.ts",
+      "function": "<anon method-8>",
+      "cyclomatic": 1,
+      "halsteadVolume": 30,
+      "halsteadDifficulty": 1.5,
+      "halsteadEffort": 45
+    },
+    {
+      "file": "types\\clinicalEncounter.ts",
+      "function": "<anon method-9>",
+      "cyclomatic": 1,
+      "halsteadVolume": 4.75,
+      "halsteadDifficulty": 0.5,
+      "halsteadEffort": 2.38
+    },
+    {
+      "file": "middleware.ts",
+      "function": "isPublicRoute",
+      "cyclomatic": 1,
+      "halsteadVolume": 19.65,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 39.3
+    },
+    {
+      "file": "middleware.ts",
+      "function": "<anon method-1>",
+      "cyclomatic": 1,
+      "halsteadVolume": 11.61,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 11.61
+    },
+    {
+      "file": "middleware.ts",
+      "function": "isAuthOnlyRoute",
+      "cyclomatic": 1,
+      "halsteadVolume": 19.65,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 39.3
+    },
+    {
+      "file": "middleware.ts",
+      "function": "<anon method-2>",
+      "cyclomatic": 1,
+      "halsteadVolume": 11.61,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 11.61
+    },
+    {
+      "file": "middleware.ts",
+      "function": "isProtectedRoute",
+      "cyclomatic": 1,
+      "halsteadVolume": 19.65,
+      "halsteadDifficulty": 2,
+      "halsteadEffort": 39.3
+    },
+    {
+      "file": "middleware.ts",
+      "function": "<anon method-3>",
+      "cyclomatic": 1,
+      "halsteadVolume": 11.61,
+      "halsteadDifficulty": 1,
+      "halsteadEffort": 11.61
+    },
+    {
+      "file": "middleware.ts",
+      "function": "redirectTo",
+      "cyclomatic": 1,
+      "halsteadVolume": 53.77,
+      "halsteadDifficulty": 4,
+      "halsteadEffort": 215.1
+    },
+    {
+      "file": "middleware.ts",
+      "function": "middleware",
+      "cyclomatic": 8,
+      "halsteadVolume": 466.31,
+      "halsteadDifficulty": 9.4,
+      "halsteadEffort": 4383.35
+    }
+  ],
+  "summary": {
+    "totalFunctions": 396,
+    "sumCyclomatic": 999,
+    "averageCyclomatic": 2.522727272727273,
+    "highRiskCount": 4
+  }
+}

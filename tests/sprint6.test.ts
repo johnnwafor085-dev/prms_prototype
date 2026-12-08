@@ -22,13 +22,17 @@ import {
   ClinicalRecordStore,
   ClinicalMutation,
   ClinicalUser,
+  ClinicalHistorySnapshot,
   addConsultationNote,
   addDiagnosis,
+  addPrescription,
   addTreatmentPlan,
   appendClinicalAmendment,
+  getPatientClinicalHistory,
   getClinicalRecord,
   updateConsultationNote,
   updateDiagnosis,
+  updatePrescription,
   updateTreatmentPlan,
 } from "../services/clinicalRecordService";
 import {
@@ -43,6 +47,8 @@ import {
   ConsultationNoteCreateSchema,
   DiagnosisCreateSchema,
   DiagnosisUpdateSchema,
+  PrescriptionCreateSchema,
+  PrescriptionUpdateSchema,
   TreatmentPlanCreateSchema,
 } from "../types/clinicalEncounter";
 import { isAllowedClinicalEncounterTransition } from "../utils/clinicalEncounterStatus";
@@ -54,12 +60,16 @@ import {
 import { PUT as putEncounter } from "../app/api/clinical-encounters/[encounterId]/route";
 import { GET as getClinicalRecordRoute } from "../app/api/clinical-encounters/[encounterId]/clinical-record/route";
 import { POST as postDiagnosisRoute } from "../app/api/clinical-encounters/[encounterId]/diagnoses/route";
+import { POST as postPrescriptionRoute } from "../app/api/clinical-encounters/[encounterId]/prescriptions/route";
+import { PATCH as patchPrescriptionRoute } from "../app/api/clinical-encounters/[encounterId]/prescriptions/[prescriptionId]/route";
+import { GET as getClinicalHistoryRoute } from "../app/api/patients/[patientId]/clinical-history/route";
 
 const DOCTOR_ID = "507f1f77bcf86cd799439011";
 const OTHER_DOCTOR_ID = "507f1f77bcf86cd799439012";
 const ADMIN_ID = "507f1f77bcf86cd799439013";
 const RECEPTIONIST_ID = "507f1f77bcf86cd799439014";
 const PATIENT_ID = "PAT-ABC234";
+const OTHER_PATIENT_ID = "PAT-DEF567";
 const ENCOUNTER_ID = "ENC-abcdefghijkl";
 const ENCOUNTER_DATE = "2026-11-18";
 
@@ -199,10 +209,11 @@ class MemoryClinicalRecordStore implements ClinicalRecordStore {
     [RECEPTIONIST_ID, { id: RECEPTIONIST_ID, username: "reception-one", role: UserRole.RECEPTIONIST }],
   ]);
   readonly records = new Map<string, ClinicalRecordSnapshot>();
+  readonly historyRecords = new Map<string, ClinicalHistorySnapshot>();
   connections = 0;
 
   addEncounter(record: ClinicalEncounterRecord): void {
-    this.records.set(record.encounterId, {
+    const snapshot: ClinicalRecordSnapshot = {
       encounterId: record.encounterId,
       attendingDoctor: record.attendingDoctorObjectId,
       status: record.status,
@@ -210,7 +221,17 @@ class MemoryClinicalRecordStore implements ClinicalRecordStore {
       diagnoses: [],
       consultationNotes: [],
       treatmentPlans: [],
+      prescriptions: [],
       amendments: [],
+    };
+    this.records.set(record.encounterId, snapshot);
+    this.historyRecords.set(record.encounterId, {
+      ...snapshot,
+      patientObjectId: record.patientObjectId,
+      encounterDate: record.encounterDate,
+      attendingDoctorName: record.attendingDoctorName,
+      createdAt: record.createdAt,
+      updatedAt: record.updatedAt,
     });
   }
 
@@ -224,6 +245,23 @@ class MemoryClinicalRecordStore implements ClinicalRecordStore {
 
   async findRecord(encounterId: string): Promise<ClinicalRecordSnapshot | null> {
     return this.records.get(encounterId) ?? null;
+  }
+
+  async findPatientObjectIdByPatientId(patientId: string): Promise<string | null> {
+    if (patientId === PATIENT_ID) return "610f1f77bcf86cd799439011";
+    if (patientId === OTHER_PATIENT_ID) return "610f1f77bcf86cd799439012";
+    return null;
+  }
+
+  async listRecordsForPatient(
+    patientObjectId: string,
+    attendingDoctorId?: string
+  ): Promise<ClinicalHistorySnapshot[]> {
+    return [...this.historyRecords.values()].filter(
+      (record) =>
+        record.patientObjectId === patientObjectId &&
+        (!attendingDoctorId || record.attendingDoctor === attendingDoctorId)
+    );
   }
 
   async mutate(input: {
@@ -292,7 +330,7 @@ class MemoryClinicalRecordStore implements ClinicalRecordStore {
         void _createdBy;
         void _updatedBy;
         record.treatmentPlans.push(entry);
-      } else {
+      } else if (mutation.kind === "updateTreatmentPlan") {
         const plan = record.treatmentPlans.find(
           (entry) => entry.planId === mutation.planId
         );
@@ -301,9 +339,24 @@ class MemoryClinicalRecordStore implements ClinicalRecordStore {
           updatedByName: mutation.updatedByName,
           updatedAt: mutation.updatedAt,
         });
+      } else if (mutation.kind === "addPrescription") {
+        const { prescribedBy: _prescribedBy, ...entry } = mutation.entry;
+        void _prescribedBy;
+        record.prescriptions.push(entry);
+      } else {
+        const prescription = record.prescriptions.find(
+          (entry) => entry.prescriptionId === mutation.prescriptionId
+        );
+        if (!prescription) return null;
+        Object.assign(prescription, mutation.patch, {
+          updatedByName: mutation.updatedByName,
+          updatedAt: mutation.updatedAt,
+        });
       }
     }
     record.revision = input.expectedRevision + 1;
+    const historyRecord = this.historyRecords.get(input.encounterId);
+    if (historyRecord) historyRecord.revision = record.revision;
     return record;
   }
 }
@@ -486,6 +539,43 @@ test("validates clinical entry limits, optional codes, and typed amendment contr
     false
   );
   assert.equal(
+    PrescriptionCreateSchema.safeParse({
+      expectedRevision: 0,
+      medicationName: "Synthetic medication",
+      dosage: "One unit",
+      route: "Oral",
+      frequency: "Once daily",
+    }).success,
+    true
+  );
+  assert.equal(
+    PrescriptionCreateSchema.safeParse({
+      expectedRevision: 0,
+      medicationName: " ",
+      dosage: "One unit",
+      route: "Unknown",
+      frequency: "Once daily",
+      unexpected: true,
+    }).success,
+    false
+  );
+  assert.equal(
+    PrescriptionCreateSchema.safeParse({
+      expectedRevision: 0,
+      medicationName: "Synthetic medication",
+      dosage: "One unit",
+      route: "Oral",
+      frequency: "Once daily",
+      durationDays: 0,
+      quantity: -1,
+    }).success,
+    false
+  );
+  assert.equal(
+    PrescriptionUpdateSchema.safeParse({ expectedRevision: 0 }).success,
+    false
+  );
+  assert.equal(
     ClinicalAmendmentSchema.safeParse({
       expectedRevision: 1,
       targetType: "Diagnosis",
@@ -510,6 +600,34 @@ test("validates clinical entry limits, optional codes, and typed amendment contr
       },
     }).success,
     true
+  );
+  assert.equal(
+    ClinicalAmendmentSchema.safeParse({
+      expectedRevision: 1,
+      targetType: "Prescription",
+      targetId: "RX-abcdefghijkl",
+      reason: "Correcting a synthetic prescription record",
+      correctedContent: {
+        medicationName: "Synthetic medication",
+        dosage: "One unit",
+        route: "Oral",
+        frequency: "Once daily",
+      },
+    }).success,
+    true
+  );
+  assert.equal(
+    ClinicalAmendmentSchema.safeParse({
+      expectedRevision: 1,
+      targetType: "Prescription",
+      targetId: "RX-abcdefghijkl",
+      reason: "Incorrect target content",
+      correctedContent: {
+        title: "Not prescription content",
+        details: "Wrong target",
+      },
+    }).success,
+    false
   );
 });
 
@@ -583,6 +701,46 @@ test("enforces clinical content limits and amendment types in Mongoose persisten
     ],
   });
   assert.ok(invalidPlan.validateSync()?.errors["treatmentPlans.0.details"]);
+
+  const invalidPrescription = new ClinicalEncounterModel({
+    ...base,
+    prescriptions: [
+      {
+        prescriptionId: "RX-abcdefghijkl",
+        medicationName: "Synthetic medication",
+        dosage: "One unit",
+        route: "Oral",
+        frequency: "Once daily",
+        durationDays: 0,
+        prescribedBy: author,
+        prescribedByName: "synthetic-doctor",
+        ...authorship,
+      },
+    ],
+  });
+  assert.ok(
+    invalidPrescription.validateSync()?.errors["prescriptions.0.durationDays"]
+  );
+  const validPrescription = new ClinicalEncounterModel({
+    ...base,
+    prescriptions: [
+      {
+        prescriptionId: "RX-abcdefghijkl",
+        medicationName: "Synthetic medication",
+        strength: "10 mg",
+        dosage: "One unit",
+        route: "Oral",
+        frequency: "Once daily",
+        durationDays: 5,
+        quantity: 5,
+        instructions: "Synthetic instructions",
+        prescribedBy: author,
+        prescribedByName: "synthetic-doctor",
+        ...authorship,
+      },
+    ],
+  });
+  assert.equal(validPrescription.validateSync(), undefined);
 
   const invalidAmendment = new ClinicalEncounterModel({
     ...base,
@@ -924,6 +1082,241 @@ test("supports multiple clinical entries, field updates, and primary-diagnosis u
   assert.equal("createdBy" in updatedPlan.record.diagnoses[0], false);
 });
 
+test("manages prescriptions atomically and returns role-filtered clinical history", async () => {
+  const encounterStore = new MemoryClinicalEncounterStore();
+  const ownedEncounter = await createDraft(encounterStore);
+  const otherEncounter = await createDraft(
+    encounterStore,
+    actor(OTHER_DOCTOR_ID, UserRole.DOCTOR)
+  );
+  const recordStore = new MemoryClinicalRecordStore();
+  recordStore.addEncounter(ownedEncounter);
+  recordStore.addEncounter(otherEncounter);
+  const ownedHistory = recordStore.historyRecords.get(ownedEncounter.encounterId)!;
+  const otherHistory = recordStore.historyRecords.get(otherEncounter.encounterId)!;
+  ownedHistory.encounterDate = "2026-11-18";
+  otherHistory.encounterDate = "2026-12-18";
+
+  const created = await addPrescription(
+    ownedEncounter.encounterId,
+    {
+      expectedRevision: 0,
+      medicationName: "Synthetic medication",
+      strength: "10 mg",
+      dosage: "One unit",
+      route: "Oral",
+      frequency: "Once daily",
+      durationDays: 5,
+      quantity: 5,
+      instructions: "Synthetic test instructions",
+    },
+    doctorActor,
+    recordStore
+  );
+  assert.equal(created.success, true);
+  if (!created.success) return;
+  assert.equal(created.record.revision, 1);
+  assert.equal(created.record.prescriptions[0].prescribedByName, "doctor-one");
+  assert.equal(created.record.prescriptions[0].quantity, 5);
+
+  const prescriptionId = created.record.prescriptions[0].prescriptionId;
+  const updated = await updatePrescription(
+    ownedEncounter.encounterId,
+    prescriptionId,
+    { expectedRevision: created.record.revision, dosage: "Two units" },
+    doctorActor,
+    recordStore
+  );
+  assert.equal(updated.success, true);
+  if (!updated.success) return;
+  assert.equal(updated.record.revision, 2);
+  assert.equal(updated.record.prescriptions[0].dosage, "Two units");
+
+  const stalePrescriptionUpdate = await updatePrescription(
+    ownedEncounter.encounterId,
+    prescriptionId,
+    { expectedRevision: created.record.revision, dosage: "Stale dosage" },
+    doctorActor,
+    recordStore
+  );
+  assert.equal(stalePrescriptionUpdate.success, false);
+  if (!stalePrescriptionUpdate.success) {
+    assert.equal(stalePrescriptionUpdate.reason, "CONFLICT");
+  }
+  assert.equal(
+    recordStore.records.get(ownedEncounter.encounterId)?.prescriptions[0].dosage,
+    "Two units"
+  );
+
+  const otherDoctorUpdate = await updatePrescription(
+    ownedEncounter.encounterId,
+    prescriptionId,
+    { expectedRevision: updated.record.revision, dosage: "Unauthorised" },
+    actor(OTHER_DOCTOR_ID, UserRole.DOCTOR),
+    recordStore
+  );
+  assert.equal(otherDoctorUpdate.success, false);
+  if (!otherDoctorUpdate.success) assert.equal(otherDoctorUpdate.reason, "FORBIDDEN");
+
+  const adminWrite = await addPrescription(
+    ownedEncounter.encounterId,
+    {
+      expectedRevision: updated.record.revision,
+      medicationName: "Synthetic admin attempt",
+      dosage: "One unit",
+      route: "Oral",
+      frequency: "Once",
+    },
+    actor(ADMIN_ID, UserRole.ADMIN),
+    recordStore
+  );
+  assert.equal(adminWrite.success, false);
+  if (!adminWrite.success) assert.equal(adminWrite.reason, "FORBIDDEN");
+
+  const receptionistWrite = await updatePrescription(
+    ownedEncounter.encounterId,
+    prescriptionId,
+    { expectedRevision: updated.record.revision, dosage: "Unauthorised" },
+    actor(RECEPTIONIST_ID, UserRole.RECEPTIONIST),
+    recordStore
+  );
+  assert.equal(receptionistWrite.success, false);
+  if (!receptionistWrite.success) {
+    assert.equal(receptionistWrite.reason, "FORBIDDEN");
+  }
+
+  const stored = recordStore.records.get(ownedEncounter.encounterId)!;
+  stored.status = "Completed";
+  ownedHistory.status = "Completed";
+  const completedUpdate = await updatePrescription(
+    ownedEncounter.encounterId,
+    prescriptionId,
+    { expectedRevision: updated.record.revision, dosage: "Late edit" },
+    doctorActor,
+    recordStore
+  );
+  assert.equal(completedUpdate.success, false);
+  if (!completedUpdate.success) assert.equal(completedUpdate.reason, "CONFLICT");
+
+  const missingTargetAmendment = await appendClinicalAmendment(
+    ownedEncounter.encounterId,
+    {
+      expectedRevision: updated.record.revision,
+      targetType: "Prescription",
+      targetId: "RX-zzzzzzzzzzzz",
+      reason: "Synthetic missing target",
+      correctedContent: {
+        medicationName: "Synthetic medication",
+        dosage: "Three units",
+        route: "Oral",
+        frequency: "Once daily",
+      },
+    },
+    doctorActor,
+    recordStore
+  );
+  assert.equal(missingTargetAmendment.success, false);
+  if (!missingTargetAmendment.success) {
+    assert.equal(missingTargetAmendment.reason, "NOT_FOUND");
+  }
+
+  const administratorAmendment = await appendClinicalAmendment(
+    ownedEncounter.encounterId,
+    {
+      expectedRevision: updated.record.revision,
+      targetType: "Prescription",
+      targetId: prescriptionId,
+      reason: "Synthetic administrator attempt",
+      correctedContent: {
+        medicationName: "Synthetic medication",
+        dosage: "Three units",
+        route: "Oral",
+        frequency: "Once daily",
+      },
+    },
+    actor(ADMIN_ID, UserRole.ADMIN),
+    recordStore
+  );
+  assert.equal(administratorAmendment.success, false);
+  if (!administratorAmendment.success) {
+    assert.equal(administratorAmendment.reason, "FORBIDDEN");
+  }
+
+  const amendment = await appendClinicalAmendment(
+    ownedEncounter.encounterId,
+    {
+      expectedRevision: updated.record.revision,
+      targetType: "Prescription",
+      targetId: prescriptionId,
+      reason: "Synthetic correction test",
+      correctedContent: {
+        medicationName: "Synthetic medication",
+        strength: "10 mg",
+        dosage: "Three units",
+        route: "Oral",
+        frequency: "Once daily",
+        durationDays: 5,
+        quantity: 5,
+        instructions: "Corrected synthetic instructions",
+      },
+    },
+    doctorActor,
+    recordStore
+  );
+  assert.equal(amendment.success, true);
+  if (!amendment.success) return;
+  assert.equal(amendment.record.revision, 3);
+  assert.equal(amendment.record.prescriptions[0].dosage, "Two units");
+  assert.equal(amendment.record.amendments[0].targetType, "Prescription");
+
+  const doctorHistory = await getPatientClinicalHistory(
+    PATIENT_ID,
+    doctorActor,
+    recordStore
+  );
+  assert.equal(doctorHistory.success, true);
+  if (!doctorHistory.success) return;
+  assert.equal(doctorHistory.history.encounters.length, 1);
+  assert.equal(
+    doctorHistory.history.encounters[0].prescriptions[0].prescriptionId,
+    prescriptionId
+  );
+  assert.equal("attendingDoctor" in doctorHistory.history.encounters[0], false);
+  assert.equal("patientObjectId" in doctorHistory.history.encounters[0], false);
+
+  const adminHistory = await getPatientClinicalHistory(
+    PATIENT_ID,
+    actor(ADMIN_ID, UserRole.ADMIN),
+    recordStore
+  );
+  assert.equal(adminHistory.success, true);
+  if (!adminHistory.success) return;
+  assert.deepEqual(
+    adminHistory.history.encounters.map((entry) => entry.encounterDate),
+    ["2026-12-18", "2026-11-18"]
+  );
+
+  const otherPatientHistory = await getPatientClinicalHistory(
+    OTHER_PATIENT_ID,
+    doctorActor,
+    recordStore
+  );
+  assert.equal(otherPatientHistory.success, true);
+  if (otherPatientHistory.success) {
+    assert.deepEqual(otherPatientHistory.history.encounters, []);
+  }
+
+  const receptionistHistory = await getPatientClinicalHistory(
+    PATIENT_ID,
+    actor(RECEPTIONIST_ID, UserRole.RECEPTIONIST),
+    recordStore
+  );
+  assert.equal(receptionistHistory.success, false);
+  if (!receptionistHistory.success) {
+    assert.equal(receptionistHistory.reason, "FORBIDDEN");
+  }
+});
+
 test("requires a consultation note for completion and keeps other entry types optional", async () => {
   const { encounter, encounterStore, recordStore } =
     await createClinicalRecordFixture();
@@ -1193,6 +1586,12 @@ test("rejects malformed or unauthorised clinical Route Handler requests", async 
   );
   assert.equal(deniedRead.status, 403);
 
+  const deniedHistory = await getClinicalHistoryRoute(
+    request(`/api/patients/${PATIENT_ID}/clinical-history`, "GET", receptionist),
+    { params: Promise.resolve({ patientId: PATIENT_ID }) }
+  );
+  assert.equal(deniedHistory.status, 403);
+
   const admin = await tokenFor(UserRole.ADMIN, ADMIN_ID);
   const deniedWrite = await postDiagnosisRoute(
     request(
@@ -1208,6 +1607,23 @@ test("rejects malformed or unauthorised clinical Route Handler requests", async 
   );
   assert.equal(deniedWrite.status, 403);
 
+  const deniedPrescriptionWrite = await postPrescriptionRoute(
+    request(
+      `/api/clinical-encounters/${ENCOUNTER_ID}/prescriptions`,
+      "POST",
+      admin,
+      JSON.stringify({
+        expectedRevision: 0,
+        medicationName: "Synthetic medication",
+        dosage: "One unit",
+        route: "Oral",
+        frequency: "Once daily",
+      })
+    ),
+    { params: Promise.resolve({ encounterId: ENCOUNTER_ID }) }
+  );
+  assert.equal(deniedPrescriptionWrite.status, 403);
+
   const doctor = await tokenFor(UserRole.DOCTOR, DOCTOR_ID);
   const malformedJson = await postDiagnosisRoute(
     request(
@@ -1219,6 +1635,33 @@ test("rejects malformed or unauthorised clinical Route Handler requests", async 
     { params: Promise.resolve({ encounterId: ENCOUNTER_ID }) }
   );
   assert.equal(malformedJson.status, 400);
+
+  const malformedPrescription = await postPrescriptionRoute(
+    request(
+      `/api/clinical-encounters/${ENCOUNTER_ID}/prescriptions`,
+      "POST",
+      doctor,
+      "{invalid"
+    ),
+    { params: Promise.resolve({ encounterId: ENCOUNTER_ID }) }
+  );
+  assert.equal(malformedPrescription.status, 400);
+
+  const malformedPrescriptionUpdate = await patchPrescriptionRoute(
+    request(
+      `/api/clinical-encounters/${ENCOUNTER_ID}/prescriptions/RX-abcdefghijkl`,
+      "PATCH",
+      doctor,
+      "{invalid"
+    ),
+    {
+      params: Promise.resolve({
+        encounterId: ENCOUNTER_ID,
+        prescriptionId: "RX-abcdefghijkl",
+      }),
+    }
+  );
+  assert.equal(malformedPrescriptionUpdate.status, 400);
 
   const invalidContract = await postDiagnosisRoute(
     request(

@@ -7,6 +7,9 @@ import {
   ClinicalRecordResponse,
   ConsultationNoteResponse,
   DiagnosisResponse,
+  PRESCRIPTION_FREQUENCY_VALUES,
+  PRESCRIPTION_ROUTE_VALUES,
+  PrescriptionResponse,
   TreatmentPlanResponse,
 } from "@/types/clinicalEncounter";
 
@@ -24,6 +27,14 @@ export const CLINICAL_TEXTAREA_CLASS =
 export function clinicalFormText(form: FormData, name: string): string {
   const value = form.get(name);
   return typeof value === "string" ? value.trim() : "";
+}
+
+function clinicalOptionalNumber(
+  form: FormData,
+  name: string
+): number | undefined {
+  const value = clinicalFormText(form, name);
+  return value ? Number(value) : undefined;
 }
 
 function clinicalOptionalPair(
@@ -54,6 +65,14 @@ interface AmendmentCurrent {
   assessment?: string;
   title?: string;
   details?: string;
+  medicationName?: string;
+  strength?: string;
+  dosage?: string;
+  route?: PrescriptionResponse["route"];
+  frequency?: PrescriptionResponse["frequency"];
+  durationDays?: number;
+  quantity?: number;
+  instructions?: string;
 }
 
 function AmendmentForm({
@@ -63,7 +82,7 @@ function AmendmentForm({
   isSaving,
   mutate,
 }: {
-  targetType: "Diagnosis" | "ConsultationNote" | "TreatmentPlan";
+  targetType: "Diagnosis" | "ConsultationNote" | "TreatmentPlan" | "Prescription";
   targetId: string;
   current: AmendmentCurrent;
   isSaving: boolean;
@@ -85,10 +104,23 @@ function AmendmentForm({
         noteType: clinicalFormText(form, "correctedNoteType"),
         assessment: clinicalFormText(form, "correctedAssessment"),
       };
-    } else {
+    } else if (targetType === "TreatmentPlan") {
       correctedContent = {
         title: clinicalFormText(form, "correctedTitle"),
         details: clinicalFormText(form, "correctedDetails"),
+      };
+    } else {
+      const durationDays = clinicalOptionalNumber(form, "correctedDurationDays");
+      const quantity = clinicalOptionalNumber(form, "correctedQuantity");
+      correctedContent = {
+        medicationName: clinicalFormText(form, "correctedMedicationName"),
+        strength: clinicalFormText(form, "correctedStrength"),
+        dosage: clinicalFormText(form, "correctedDosage"),
+        route: clinicalFormText(form, "correctedRoute"),
+        frequency: clinicalFormText(form, "correctedFrequency"),
+        ...(durationDays !== undefined ? { durationDays } : {}),
+        ...(quantity !== undefined ? { quantity } : {}),
+        instructions: clinicalFormText(form, "correctedInstructions"),
       };
     }
     await mutate("amendments", "POST", {
@@ -187,6 +219,50 @@ function AmendmentForm({
               />
             </label>
           </>
+        )}
+        {targetType === "Prescription" && (
+          <div className="space-y-2">
+            <label className="block text-xs font-medium text-slate-700">
+              Medication name
+              <input name="correctedMedicationName" required maxLength={200} defaultValue={current.medicationName} className={`${CLINICAL_INPUT_CLASS} mt-1`} />
+            </label>
+            <label className="block text-xs font-medium text-slate-700">
+              Strength (optional)
+              <input name="correctedStrength" maxLength={100} defaultValue={current.strength} className={`${CLINICAL_INPUT_CLASS} mt-1`} />
+            </label>
+            <label className="block text-xs font-medium text-slate-700">
+              Dosage
+              <input name="correctedDosage" required maxLength={200} defaultValue={current.dosage} className={`${CLINICAL_INPUT_CLASS} mt-1`} />
+            </label>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <label className="block text-xs font-medium text-slate-700">
+                Route
+                <select name="correctedRoute" required defaultValue={current.route} className={`${CLINICAL_INPUT_CLASS} mt-1`}>
+                  {PRESCRIPTION_ROUTE_VALUES.map((route) => <option key={route}>{route}</option>)}
+                </select>
+              </label>
+              <label className="block text-xs font-medium text-slate-700">
+                Frequency
+                <select name="correctedFrequency" required defaultValue={current.frequency} className={`${CLINICAL_INPUT_CLASS} mt-1`}>
+                  {PRESCRIPTION_FREQUENCY_VALUES.map((frequency) => <option key={frequency}>{frequency}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <label className="block text-xs font-medium text-slate-700">
+                Duration in days (optional)
+                <input name="correctedDurationDays" type="number" min="1" max="3650" step="1" defaultValue={current.durationDays} className={`${CLINICAL_INPUT_CLASS} mt-1`} />
+              </label>
+              <label className="block text-xs font-medium text-slate-700">
+                Quantity (optional)
+                <input name="correctedQuantity" type="number" min="0.01" max="10000" step="any" defaultValue={current.quantity} className={`${CLINICAL_INPUT_CLASS} mt-1`} />
+              </label>
+            </div>
+            <label className="block text-xs font-medium text-slate-700">
+              Instructions (optional)
+              <textarea name="correctedInstructions" maxLength={2_000} defaultValue={current.instructions} className={`${CLINICAL_TEXTAREA_CLASS} mt-1`} />
+            </label>
+          </div>
         )}
         <label className="block text-xs font-medium text-slate-700">
           Reason for correction
@@ -611,6 +687,200 @@ export function TreatmentPlansSection(props: SectionProps) {
             <input name="reviewDate" type="date" className={`${CLINICAL_INPUT_CLASS} mt-1`} />
           </label>
           <Button type="submit" size="sm" isLoading={isSaving}>Add treatment plan</Button>
+        </form>
+      )}
+    </section>
+  );
+}
+
+function PrescriptionCard({
+  entry,
+  canWrite,
+  canAmend,
+  isSaving,
+  mutate,
+}: {
+  entry: PrescriptionResponse;
+  canWrite: boolean;
+  canAmend: boolean;
+  isSaving: boolean;
+  mutate: ClinicalRecordMutation;
+}) {
+  async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const durationDays = clinicalOptionalNumber(form, "durationDays");
+    const quantity = clinicalOptionalNumber(form, "quantity");
+    await mutate(`prescriptions/${entry.prescriptionId}`, "PATCH", {
+      medicationName: clinicalFormText(form, "medicationName"),
+      strength: clinicalFormText(form, "strength"),
+      dosage: clinicalFormText(form, "dosage"),
+      route: clinicalFormText(form, "route"),
+      frequency: clinicalFormText(form, "frequency"),
+      ...(durationDays !== undefined ? { durationDays } : {}),
+      ...(quantity !== undefined ? { quantity } : {}),
+      instructions: clinicalFormText(form, "instructions"),
+    });
+  }
+
+  return (
+    <article className="mt-2 rounded-md bg-slate-50 p-3">
+      <p className="text-sm font-medium">{entry.medicationName}</p>
+      {entry.strength && <p className="mt-1 text-sm">Strength: {entry.strength}</p>}
+      <p className="mt-1 text-sm">Dosage: {entry.dosage}</p>
+      <p className="mt-1 text-sm">{entry.route} · {entry.frequency}</p>
+      {entry.durationDays !== undefined && <p className="mt-1 text-sm">Duration: {entry.durationDays} days</p>}
+      {entry.quantity !== undefined && <p className="mt-1 text-sm">Quantity: {entry.quantity}</p>}
+      {entry.instructions && <p className="mt-1 whitespace-pre-wrap text-sm">Instructions: {entry.instructions}</p>}
+      <p className="mt-1 text-xs text-slate-500">
+        Prescribed by {entry.prescribedByName} · {new Date(entry.createdAt).toLocaleString()}
+      </p>
+      {canWrite && (
+        <details className="mt-2">
+          <summary className="cursor-pointer text-xs font-medium text-blue-700">
+            Edit prescription
+          </summary>
+          <form onSubmit={submit} className="mt-2 space-y-2">
+            <label className="block text-xs font-medium text-slate-700">
+              Medication name
+              <input name="medicationName" required maxLength={200} defaultValue={entry.medicationName} className={`${CLINICAL_INPUT_CLASS} mt-1`} />
+            </label>
+            <label className="block text-xs font-medium text-slate-700">
+              Strength (optional)
+              <input name="strength" maxLength={100} defaultValue={entry.strength} className={`${CLINICAL_INPUT_CLASS} mt-1`} />
+            </label>
+            <label className="block text-xs font-medium text-slate-700">
+              Dosage
+              <input name="dosage" required maxLength={200} defaultValue={entry.dosage} className={`${CLINICAL_INPUT_CLASS} mt-1`} />
+            </label>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <label className="block text-xs font-medium text-slate-700">
+                Route
+                <select name="route" required defaultValue={entry.route} className={CLINICAL_INPUT_CLASS}>
+                  {PRESCRIPTION_ROUTE_VALUES.map((route) => <option key={route}>{route}</option>)}
+                </select>
+              </label>
+              <label className="block text-xs font-medium text-slate-700">
+                Frequency
+                <select name="frequency" required defaultValue={entry.frequency} className={CLINICAL_INPUT_CLASS}>
+                  {PRESCRIPTION_FREQUENCY_VALUES.map((frequency) => <option key={frequency}>{frequency}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <label className="block text-xs font-medium text-slate-700">
+                Duration in days (optional)
+                <input name="durationDays" type="number" min="1" max="3650" step="1" defaultValue={entry.durationDays} className={CLINICAL_INPUT_CLASS} />
+              </label>
+              <label className="block text-xs font-medium text-slate-700">
+                Quantity (optional)
+                <input name="quantity" type="number" min="0.01" max="10000" step="any" defaultValue={entry.quantity} className={CLINICAL_INPUT_CLASS} />
+              </label>
+            </div>
+            <label className="block text-xs font-medium text-slate-700">
+              Instructions (optional)
+              <textarea name="instructions" maxLength={2_000} defaultValue={entry.instructions} className={CLINICAL_TEXTAREA_CLASS} />
+            </label>
+            <Button type="submit" size="sm" isLoading={isSaving}>Save prescription</Button>
+          </form>
+        </details>
+      )}
+      {canAmend && (
+        <AmendmentForm
+          targetType="Prescription"
+          targetId={entry.prescriptionId}
+          current={entry}
+          isSaving={isSaving}
+          mutate={mutate}
+        />
+      )}
+    </article>
+  );
+}
+
+export function PrescriptionsSection(props: SectionProps) {
+  const { record, canWrite, canAmend, isSaving, mutate } = props;
+
+  async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    const durationDays = clinicalOptionalNumber(form, "durationDays");
+    const quantity = clinicalOptionalNumber(form, "quantity");
+    const saved = await mutate("prescriptions", "POST", {
+      medicationName: clinicalFormText(form, "medicationName"),
+      strength: clinicalFormText(form, "strength"),
+      dosage: clinicalFormText(form, "dosage"),
+      route: clinicalFormText(form, "route"),
+      frequency: clinicalFormText(form, "frequency"),
+      ...(durationDays !== undefined ? { durationDays } : {}),
+      ...(quantity !== undefined ? { quantity } : {}),
+      instructions: clinicalFormText(form, "instructions"),
+    });
+    if (saved) formElement.reset();
+  }
+
+  return (
+    <section aria-labelledby={`prescriptions-${record.encounterId}`}>
+      <h4 id={`prescriptions-${record.encounterId}`} className="font-medium text-slate-900">
+        Prescriptions
+      </h4>
+      {record.prescriptions.map((entry) => (
+        <PrescriptionCard
+          key={entry.prescriptionId}
+          entry={entry}
+          canWrite={canWrite}
+          canAmend={canAmend}
+          isSaving={isSaving}
+          mutate={mutate}
+        />
+      ))}
+      {record.prescriptions.length === 0 && (
+        <p className="mt-1 text-sm text-slate-500">No prescriptions recorded.</p>
+      )}
+      {canWrite && (
+        <form onSubmit={submit} className="mt-3 space-y-2 rounded-md border border-slate-200 p-3">
+          <label className="block text-xs font-medium text-slate-700">
+            Medication name
+            <input name="medicationName" required maxLength={200} className={`${CLINICAL_INPUT_CLASS} mt-1`} />
+          </label>
+          <label className="block text-xs font-medium text-slate-700">
+            Strength (optional)
+            <input name="strength" maxLength={100} className={`${CLINICAL_INPUT_CLASS} mt-1`} />
+          </label>
+          <label className="block text-xs font-medium text-slate-700">
+            Dosage
+            <input name="dosage" required maxLength={200} className={`${CLINICAL_INPUT_CLASS} mt-1`} />
+          </label>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label className="block text-xs font-medium text-slate-700">
+              Route
+              <select name="route" required defaultValue="Oral" className={CLINICAL_INPUT_CLASS}>
+                {PRESCRIPTION_ROUTE_VALUES.map((route) => <option key={route}>{route}</option>)}
+              </select>
+            </label>
+            <label className="block text-xs font-medium text-slate-700">
+              Frequency
+              <select name="frequency" required defaultValue="Once daily" className={CLINICAL_INPUT_CLASS}>
+                {PRESCRIPTION_FREQUENCY_VALUES.map((frequency) => <option key={frequency}>{frequency}</option>)}
+              </select>
+            </label>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label className="block text-xs font-medium text-slate-700">
+              Duration in days (optional)
+              <input name="durationDays" type="number" min="1" max="3650" step="1" className={CLINICAL_INPUT_CLASS} />
+            </label>
+            <label className="block text-xs font-medium text-slate-700">
+              Quantity (optional)
+              <input name="quantity" type="number" min="0.01" max="10000" step="any" className={CLINICAL_INPUT_CLASS} />
+            </label>
+          </div>
+          <label className="block text-xs font-medium text-slate-700">
+            Instructions (optional)
+            <textarea name="instructions" maxLength={2_000} className={CLINICAL_TEXTAREA_CLASS} />
+          </label>
+          <Button type="submit" size="sm" isLoading={isSaving}>Add prescription</Button>
         </form>
       )}
     </section>

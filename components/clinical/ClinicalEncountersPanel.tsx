@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { ClinicalEncounterResponse } from "@/types/clinicalEncounter";
 import { UserRole } from "@/types";
 import ClinicalRecordPanel from "@/components/clinical/ClinicalRecordPanel";
+import ClinicalHistoryPanel from "@/components/clinical/ClinicalHistoryPanel";
 
 interface ClinicalEncountersPanelProps {
   patientId: string;
@@ -329,6 +330,7 @@ export default function ClinicalEncountersPanel({
             })}
           </ul>
         )}
+        <ClinicalHistoryPanel patientId={patientId} />
       </CardContent>
     </Card>
   );

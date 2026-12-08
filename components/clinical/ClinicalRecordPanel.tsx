@@ -7,6 +7,7 @@ import {
   ClinicalRecordMutation,
   ConsultationNotesSection,
   DiagnosesSection,
+  PrescriptionsSection,
   TreatmentPlansSection,
 } from "@/components/clinical/ClinicalRecordSections";
 import { ClinicalRecordResponse } from "@/types/clinicalEncounter";
@@ -163,6 +164,13 @@ export default function ClinicalRecordPanel({
             mutate={mutate}
           />
           <TreatmentPlansSection
+            record={record}
+            canWrite={canWrite}
+            canAmend={canAmend}
+            isSaving={isSaving}
+            mutate={mutate}
+          />
+          <PrescriptionsSection
             record={record}
             canWrite={canWrite}
             canAmend={canAmend}

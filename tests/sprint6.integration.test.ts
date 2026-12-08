@@ -146,10 +146,13 @@ test(
       {
         addConsultationNote,
         addDiagnosis,
+        addPrescription,
         addTreatmentPlan,
         appendClinicalAmendment,
+        getPatientClinicalHistory,
         getClinicalRecord,
         updateConsultationNote,
+        updatePrescription,
       },
       { deletePatient },
       { default: UserModel },
@@ -167,6 +170,15 @@ test(
 
     const suffix = uniqueSuffix();
     const syntheticEmail = `sprint6-${suffix}@synthetic.example`;
+    const syntheticAdminEmail = `sprint6-admin-${suffix}@synthetic.example`;
+    const syntheticOtherDoctorEmail = `sprint6-other-doctor-${suffix}@synthetic.example`;
+    const syntheticReceptionistEmail = `sprint6-receptionist-${suffix}@synthetic.example`;
+    const syntheticEmails = [
+      syntheticEmail,
+      syntheticAdminEmail,
+      syntheticOtherDoctorEmail,
+      syntheticReceptionistEmail,
+    ];
     const patientIds = [
       generatePatientId(),
       generatePatientId(),
@@ -174,6 +186,7 @@ test(
     ];
     const patientObjectIds: Types.ObjectId[] = [];
     let doctorObjectId: Types.ObjectId | null = null;
+    let otherDoctorObjectId: Types.ObjectId | null = null;
 
     try {
       await connectToDatabase();
@@ -205,6 +218,37 @@ test(
       doctorObjectId = doctor._id as Types.ObjectId;
       const actor: ClinicalEncounterActor = {
         userId: String(doctorObjectId),
+        role: UserRole.DOCTOR,
+      };
+      const admin = await UserModel.create({
+        username: `sprint6-${suffix}-admin`,
+        email: syntheticAdminEmail,
+        password: "$2b$synthetic-not-a-real-password",
+        role: UserRole.ADMIN,
+      });
+      const otherDoctor = await UserModel.create({
+        username: `sprint6-${suffix}-other-doctor`,
+        email: syntheticOtherDoctorEmail,
+        password: "$2b$synthetic-not-a-real-password",
+        role: UserRole.DOCTOR,
+      });
+      otherDoctorObjectId = otherDoctor._id as Types.ObjectId;
+      const receptionist = await UserModel.create({
+        username: `sprint6-${suffix}-receptionist`,
+        email: syntheticReceptionistEmail,
+        password: "$2b$synthetic-not-a-real-password",
+        role: UserRole.RECEPTIONIST,
+      });
+      const adminActor: ClinicalEncounterActor = {
+        userId: String(admin._id),
+        role: UserRole.ADMIN,
+      };
+      const receptionistActor: ClinicalEncounterActor = {
+        userId: String(receptionist._id),
+        role: UserRole.RECEPTIONIST,
+      };
+      const otherDoctorActor: ClinicalEncounterActor = {
+        userId: String(otherDoctorObjectId),
         role: UserRole.DOCTOR,
       };
 
@@ -367,9 +411,111 @@ test(
       );
       if (!plan.success) assert.fail(`Plan write failed: ${plan.reason}`);
 
+      const prescription = await addPrescription(
+        created.encounter.encounterId,
+        {
+          expectedRevision: plan.record.revision,
+          medicationName: "Synthetic integration medication",
+          strength: "5 mg",
+          dosage: "One unit",
+          route: "Oral",
+          frequency: "Once daily",
+          durationDays: 3,
+          quantity: 3,
+          instructions: "Synthetic integration instructions",
+        },
+        actor
+      );
+      if (!prescription.success) {
+        assert.fail(`Prescription creation failed: ${prescription.reason}`);
+      }
+      assert.equal(prescription.record.revision, plan.record.revision + 1);
+      assert.equal(prescription.record.prescriptions[0].prescribedByName, doctor.username);
+
+      const prescriptionId = prescription.record.prescriptions[0].prescriptionId;
+      const updatedPrescription = await updatePrescription(
+        created.encounter.encounterId,
+        prescriptionId,
+        {
+          expectedRevision: prescription.record.revision,
+          dosage: "Two units",
+        },
+        actor
+      );
+      if (!updatedPrescription.success) {
+        assert.fail(`Prescription update failed: ${updatedPrescription.reason}`);
+      }
+      assert.equal(
+        updatedPrescription.record.revision,
+        prescription.record.revision + 1
+      );
+      const stalePrescriptionUpdate = await updatePrescription(
+        created.encounter.encounterId,
+        prescriptionId,
+        {
+          expectedRevision: prescription.record.revision,
+          dosage: "Stale synthetic dosage",
+        },
+        actor
+      );
+      assert.equal(stalePrescriptionUpdate.success, false);
+      if (!stalePrescriptionUpdate.success) {
+        assert.equal(stalePrescriptionUpdate.reason, "CONFLICT");
+      }
+      const afterStalePrescriptionUpdate = await getClinicalRecord(
+        created.encounter.encounterId,
+        actor
+      );
+      if (!afterStalePrescriptionUpdate.success) {
+        assert.fail(
+          `Post-stale prescription read failed: ${afterStalePrescriptionUpdate.reason}`
+        );
+      }
+      assert.equal(afterStalePrescriptionUpdate.record.revision, updatedPrescription.record.revision);
+      assert.equal(
+        afterStalePrescriptionUpdate.record.prescriptions[0].dosage,
+        "Two units"
+      );
+
+      const adminPrescriptionWrite = await updatePrescription(
+        created.encounter.encounterId,
+        prescriptionId,
+        { expectedRevision: updatedPrescription.record.revision, dosage: "Admin edit" },
+        adminActor
+      );
+      assert.equal(adminPrescriptionWrite.success, false);
+      if (!adminPrescriptionWrite.success) {
+        assert.equal(adminPrescriptionWrite.reason, "FORBIDDEN");
+      }
+      const receptionistPrescriptionWrite = await addPrescription(
+        created.encounter.encounterId,
+        {
+          expectedRevision: updatedPrescription.record.revision,
+          medicationName: "Synthetic unauthorized medication",
+          dosage: "One unit",
+          route: "Oral",
+          frequency: "Once",
+        },
+        receptionistActor
+      );
+      assert.equal(receptionistPrescriptionWrite.success, false);
+      if (!receptionistPrescriptionWrite.success) {
+        assert.equal(receptionistPrescriptionWrite.reason, "FORBIDDEN");
+      }
+      const otherDoctorPrescriptionWrite = await updatePrescription(
+        created.encounter.encounterId,
+        prescriptionId,
+        { expectedRevision: updatedPrescription.record.revision, dosage: "Other edit" },
+        otherDoctorActor
+      );
+      assert.equal(otherDoctorPrescriptionWrite.success, false);
+      if (!otherDoctorPrescriptionWrite.success) {
+        assert.equal(otherDoctorPrescriptionWrite.reason, "FORBIDDEN");
+      }
+
       const started = await updateClinicalEncounter(
         created.encounter.encounterId,
-        { expectedRevision: plan.record.revision, status: "In Progress" },
+        { expectedRevision: updatedPrescription.record.revision, status: "In Progress" },
         actor
       );
       if (!started.success) assert.fail(`Encounter start failed: ${started.reason}`);
@@ -454,6 +600,130 @@ test(
       }
       assert.equal(afterAmendmentRace.record.revision, firstAmendment.record.revision + 1);
       assert.equal(afterAmendmentRace.record.amendments.length, 2);
+
+      const otherDoctorAmendment = await appendClinicalAmendment(
+        created.encounter.encounterId,
+        {
+          expectedRevision: afterAmendmentRace.record.revision,
+          targetType: "Prescription",
+          targetId: prescriptionId,
+          reason: "Synthetic non-owner amendment attempt",
+          correctedContent: {
+            medicationName: "Synthetic integration medication",
+            dosage: "Unauthorized",
+            route: "Oral",
+            frequency: "Once daily",
+          },
+        },
+        otherDoctorActor
+      );
+      assert.equal(otherDoctorAmendment.success, false);
+      if (!otherDoctorAmendment.success) {
+        assert.equal(otherDoctorAmendment.reason, "FORBIDDEN");
+      }
+
+      const prescriptionAmendment = await appendClinicalAmendment(
+        created.encounter.encounterId,
+        {
+          expectedRevision: afterAmendmentRace.record.revision,
+          targetType: "Prescription",
+          targetId: prescriptionId,
+          reason: "Synthetic prescription correction",
+          correctedContent: {
+            medicationName: "Synthetic integration medication",
+            strength: "5 mg",
+            dosage: "Three units",
+            route: "Oral",
+            frequency: "Once daily",
+            durationDays: 3,
+            quantity: 3,
+            instructions: "Corrected synthetic integration instructions",
+          },
+        },
+        actor
+      );
+      if (!prescriptionAmendment.success) {
+        assert.fail(`Prescription amendment failed: ${prescriptionAmendment.reason}`);
+      }
+      assert.equal(
+        prescriptionAmendment.record.revision,
+        afterAmendmentRace.record.revision + 1
+      );
+      assert.equal(
+        prescriptionAmendment.record.prescriptions[0].dosage,
+        "Two units",
+        "Prescription amendment must preserve the original prescription."
+      );
+      assert.equal(
+        prescriptionAmendment.record.amendments[
+          prescriptionAmendment.record.amendments.length - 1
+        ]?.targetType,
+        "Prescription"
+      );
+      const completedPrescriptionUpdate = await updatePrescription(
+        created.encounter.encounterId,
+        prescriptionId,
+        {
+          expectedRevision: prescriptionAmendment.record.revision,
+          dosage: "Must not update after completion",
+        },
+        actor
+      );
+      assert.equal(completedPrescriptionUpdate.success, false);
+      if (!completedPrescriptionUpdate.success) {
+        assert.equal(completedPrescriptionUpdate.reason, "CONFLICT");
+      }
+
+      const otherDoctorEncounter = await createClinicalEncounter(
+        { patientId: patientIds[0], encounterDate: "2026-12-08" },
+        otherDoctorActor
+      );
+      if (!otherDoctorEncounter.success) {
+        assert.fail(`Other Doctor encounter failed: ${otherDoctorEncounter.reason}`);
+      }
+
+      const doctorHistory = await getPatientClinicalHistory(patientIds[0], actor);
+      if (!doctorHistory.success) {
+        assert.fail(`Doctor history retrieval failed: ${doctorHistory.reason}`);
+      }
+      assert.ok(
+        doctorHistory.history.encounters.some(
+          (encounter) => encounter.encounterId === created.encounter.encounterId
+        )
+      );
+      assert.equal(
+        doctorHistory.history.encounters.some(
+          (encounter) =>
+            encounter.encounterId === otherDoctorEncounter.encounter.encounterId
+        ),
+        false,
+        "A Doctor's history projection must not include another Doctor's encounter."
+      );
+      assert.ok(
+        doctorHistory.history.encounters[0].prescriptions.some(
+          (entry) => entry.prescriptionId === prescriptionId
+        )
+      );
+      assert.equal("attendingDoctor" in doctorHistory.history.encounters[0], false);
+
+      const adminHistory = await getPatientClinicalHistory(patientIds[0], adminActor);
+      if (!adminHistory.success) {
+        assert.fail(`Administrator history retrieval failed: ${adminHistory.reason}`);
+      }
+      assert.ok(
+        adminHistory.history.encounters.some(
+          (encounter) =>
+            encounter.encounterId === otherDoctorEncounter.encounter.encounterId
+        )
+      );
+      const receptionistHistory = await getPatientClinicalHistory(
+        patientIds[0],
+        receptionistActor
+      );
+      assert.equal(receptionistHistory.success, false);
+      if (!receptionistHistory.success) {
+        assert.equal(receptionistHistory.reason, "FORBIDDEN");
+      }
 
       const raceEncounter = await createClinicalEncounter(
         { patientId: patientIds[0], encounterDate: "2026-12-07" },
@@ -677,12 +947,15 @@ test(
           if (mongoose.connection.readyState !== 1) {
             await mongoose.connect(TEST_URI, { bufferCommands: false });
           }
+          const doctorIds = [doctorObjectId, otherDoctorObjectId].filter(
+            (id): id is Types.ObjectId => id !== null
+          );
           await ClinicalEncounterModel.deleteMany({
-            attendingDoctor: doctorObjectId,
+            attendingDoctor: { $in: doctorIds },
             patient: { $in: patientObjectIds },
           });
           await PatientModel.deleteMany({ _id: { $in: patientObjectIds } });
-          await UserModel.deleteMany({ email: syntheticEmail });
+          await UserModel.deleteMany({ email: { $in: syntheticEmails } });
         }
       } catch (cleanupError) {
         console.error("[sprint6.integration.cleanup]", cleanupError);
