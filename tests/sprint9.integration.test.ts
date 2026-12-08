@@ -138,6 +138,10 @@ test(
       assert.equal(partialInvoice.paidMinor, 4000);
       assert.equal(partialInvoice.outstandingMinor, 6000);
 
+      const voidPartial = await voidInvoice(invoiceResult.value.invoiceId, billingActor);
+      assert.equal(voidPartial.success, false);
+      if (!voidPartial.success) assert.equal(voidPartial.reason, "CONFLICT");
+
       const duplicate = await recordPayment({
         amountMinor: 100,
         currency: "NGN",

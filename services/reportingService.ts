@@ -41,6 +41,17 @@ function sumByCurrency(items: Array<{ currency: string; amountMinor: number }>):
   return totals;
 }
 
+export function reconcilesCurrencyTotals(
+  recorded: Record<string, number>,
+  allocated: Record<string, number>
+): boolean {
+  const currencies = new Set([...Object.keys(recorded), ...Object.keys(allocated)]);
+  for (const currency of currencies) {
+    if ((recorded[currency] ?? 0) !== (allocated[currency] ?? 0)) return false;
+  }
+  return true;
+}
+
 async function getOperationalMetrics(dateFilter: { createdAt: { $gte: Date; $lte: Date } }) {
   const [
     registered,
@@ -153,7 +164,10 @@ export async function getManagementReport(
 
   const reconciles =
     financial
-      ? JSON.stringify(financial.recordedPaidMinorByCurrency) === JSON.stringify(financial.allocatedPaidMinorByCurrency)
+      ? reconcilesCurrencyTotals(
+          financial.recordedPaidMinorByCurrency,
+          financial.allocatedPaidMinorByCurrency
+        )
       : true;
 
   return {

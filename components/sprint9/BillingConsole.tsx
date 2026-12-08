@@ -229,7 +229,7 @@ export default function BillingConsole() {
                     <span className="text-sm">{invoice.status}: {invoice.outstandingMinor} / {invoice.totalMinor} {invoice.currency}</span>
                   </div>
                   {invoice.status === "Draft" && <Button type="button" variant="secondary" size="sm" disabled={saving} onClick={() => void transitionInvoice(invoice.invoiceId, "issue")}>Issue</Button>}
-                  {["Draft", "Issued", "Partially Paid"].includes(invoice.status) && <Button type="button" variant="secondary" size="sm" disabled={saving} onClick={() => void transitionInvoice(invoice.invoiceId, "void")}>Void</Button>}
+                  {["Draft", "Issued"].includes(invoice.status) && <Button type="button" variant="secondary" size="sm" disabled={saving} onClick={() => void transitionInvoice(invoice.invoiceId, "void")}>Void</Button>}
                 </article>
               )}
             </div>

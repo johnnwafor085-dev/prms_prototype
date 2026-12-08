@@ -9,6 +9,12 @@ import {
   ServiceChargeUpdateSchema,
 } from "../types/billing";
 import { ReportRangeSchema } from "../types/report";
+import {
+  calculateInvoiceTotal,
+  canVoidInvoice,
+  validatePaymentAllocations,
+} from "../services/billingService";
+import { reconcilesCurrencyTotals } from "../services/reportingService";
 
 test("Sprint 9 finance and reporting role policy is restrictive", () => {
   assert.equal(isBillingRoleAllowed(UserRole.BILLING_CLERK, "billing.manage"), true);
@@ -81,4 +87,36 @@ test("Sprint 9 report date range rejects reversed UTC boundaries", () => {
     from: "2026-12-07T10:00:00.000Z",
     to: "2026-12-08T10:00:00.000Z",
   }).success, true);
+});
+
+test("Sprint 9 monetary helpers protect totals, allocations, voiding, and reconciliation", () => {
+  assert.equal(calculateInvoiceTotal([
+    { unitAmountMinor: 5000, quantity: 2 },
+  ]), 10000);
+  assert.equal(calculateInvoiceTotal([
+    { unitAmountMinor: Number.MAX_SAFE_INTEGER, quantity: 2 },
+  ]), null);
+  assert.equal(validatePaymentAllocations(10000, [
+    { invoiceId: "INV-abcdefghijkl", amountMinor: 4000 },
+    { invoiceId: "INV-bcdefghijklmn", amountMinor: 6000 },
+  ]), null);
+  assert.equal(validatePaymentAllocations(10000, [
+    { invoiceId: "INV-abcdefghijkl", amountMinor: 4000 },
+  ]), "Allocation total must equal the payment amount.");
+  assert.equal(validatePaymentAllocations(10000, [
+    { invoiceId: "INV-abcdefghijkl", amountMinor: 5000 },
+    { invoiceId: "INV-abcdefghijkl", amountMinor: 5000 },
+  ]), "Each invoice may be allocated only once per payment.");
+  assert.equal(canVoidInvoice({ status: "Draft", paidMinor: 0 }), true);
+  assert.equal(canVoidInvoice({ status: "Issued", paidMinor: 0 }), true);
+  assert.equal(canVoidInvoice({ status: "Partially Paid", paidMinor: 4000 }), false);
+  assert.equal(canVoidInvoice({ status: "Paid", paidMinor: 10000 }), false);
+  assert.equal(reconcilesCurrencyTotals(
+    { NGN: 10000, USD: 200 },
+    { USD: 200, NGN: 10000 }
+  ), true);
+  assert.equal(reconcilesCurrencyTotals(
+    { NGN: 10000 },
+    { NGN: 9000 }
+  ), false);
 });

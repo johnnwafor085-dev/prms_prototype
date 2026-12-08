@@ -1,7 +1,11 @@
 import { z } from "zod";
 
 const requiredText = (max: number) => z.string().trim().min(1).max(max);
-const positiveInteger = z.number().int().positive().max(1_000_000_000);
+const positiveInteger = z.number()
+  .int()
+  .positive()
+  .safe()
+  .max(1_000_000_000);
 
 export const CURRENCIES = ["NGN", "USD", "EUR", "GBP"] as const;
 export type BillingCurrency = (typeof CURRENCIES)[number];

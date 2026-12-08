@@ -404,8 +404,9 @@ assumptions:
 Billing collections preserve server-calculated invoice totals and append-only
 invoice history. Invoice lifecycle is `Draft -> Issued -> Partially Paid ->
 Paid`; `Draft`, `Issued`, and `Partially Paid` invoices may be voided, while
-Paid and already voided invoices cannot. Payment allocations are transactionally
-applied to invoice balances. A required idempotency key prevents accidental
+Paid, partially paid, and already voided invoices cannot be voided. This
+preserves any existing payment history and prevents inconsistent balances.
+Payment allocations are transactionally applied to invoice balances. A required idempotency key prevents accidental
 duplicate payment use.
 
 Endpoints:
@@ -429,3 +430,35 @@ Run `npm run test:sprint9` for Sprint 9 contracts and policy tests. The live
 billing integration test runs only with an explicit `MONGODB_TEST_URI` and
 `npm run test:sprint9:integration`; it verifies database separation and
 transaction support and cleans only synthetic records it creates.
+
+#### Independent Sprint 9 review
+
+The independent review corrected two financial-boundary defects:
+
+- Invoice voiding is now prohibited once an invoice is partially paid or paid;
+  Draft and entirely unpaid Issued invoices remain voidable. This preserves
+  all existing payment history and avoids clearing a balance with payment
+  allocations.
+- Invoice totals and payment allocation totals are checked for JavaScript
+  safe-integer boundaries. Duplicate payment idempotency-key conflicts are
+  translated into controlled conflict responses.
+
+Payment allocation and invoice creation transaction callbacks use named
+helpers for patient/link validation and invoice-charge resolution. The
+allocator updates the invoice balance and append-only history using revision
+and outstanding-balance compare-and-swap conditions inside the same MongoDB
+transaction that creates the payment.
+
+The live Sprint 6, 7, 8, and 9 integration suites executed successfully after
+MongoDB Atlas connectivity was restored. The Sprint 9 integration test verifies
+partial and full payment, duplicate idempotency behavior, blocked partial/paid
+invoice voiding, and financial reconciliation with synthetic records.
+
+The final independent-review metrics artifact is
+`metrics/raw/metrics-extraction-2026-12-08T23-49-05-047Z.json`. It reports 820
+functions, 2269 method-level Cyclomatic Complexity, average 2.77, maximum 19,
+and 9 functions above CC 10. Newly introduced billing and reporting functions
+are no longer in the CC > 10 list. The remaining high-risk functions are
+pre-existing patient/dashboard/clinical functions plus `getManagementReport`,
+which remains at CC 12 and is still a candidate for later category-specific
+report orchestration if scope permits.
