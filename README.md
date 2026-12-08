@@ -251,3 +251,80 @@ with `npm run test:sprint6`. Replica-set integration tests require an explicit
 `npm run test:sprint6:integration`. Generate maintainability measurements with
 `node scripts/extract-metrics.js`; each run writes a new timestamped file under
 `metrics/raw` and does not overwrite historical measurements.
+
+### Sprint 7 Appointment Management
+
+Appointments are stored in the dedicated `appointments` collection and refer
+to existing Patient and Doctor records. The API returns only the appointment
+ID, patient ID/name, Doctor display name, schedule, status, revision, and
+reschedule/cancellation audit entries. It does not expose MongoDB identifiers
+or clinical encounter information.
+
+Receptionists may create, reschedule, and cancel appointments. Doctors may
+view only their own appointments and transition their own Scheduled
+appointments to Completed or No-show. Administrators may read all appointments
+but cannot change them. Route handlers and the service layer enforce these
+permissions; the service re-reads the signed-in user's current database role.
+Receptionist appointment access does not grant access to clinical encounters
+or clinical history.
+
+Appointment statuses are `Scheduled`, `Completed`, `No-show`, and `Cancelled`.
+Only Scheduled appointments may be rescheduled or changed to a terminal
+status. Completed, No-show, and Cancelled are terminal. Cancelled slots are
+available for reuse. Every reschedule and cancellation appends an audit entry
+with the actor, timestamp, previous and new schedule, and cancellation reason.
+
+Date and time inputs are combined explicitly as UTC; the UI labels all schedule
+times with the UTC timezone. Duration is an integer from 5 through 480 minutes
+in increments of 5. End time is always derived from start time plus duration.
+Intervals use half-open semantics `[start, end)`, so adjacent appointments are
+allowed while any real overlap is rejected.
+
+Overlap prevention is serialized per Doctor inside MongoDB transactions.
+Each create, reschedule, and cancellation transaction increments the Doctor's
+hidden `appointmentScheduleVersion` write fence before checking conflicts or
+changing the appointment. Competing transactions touching the same Doctor
+conflict on this shared document; the transaction driver retries and the
+availability query then sees the committed appointment. This strategy
+requires a MongoDB replica set or sharded deployment that supports
+transactions; the integration test verifies replica-set topology and a
+transaction probe before exercising the production services. A Doctor status
+update uses an atomic Scheduled-status and revision compare-and-swap.
+
+Appointment creation also increments a separate hidden Patient
+`appointmentReferenceWriteVersion` fence inside its transaction. Permanent
+Patient deletion checks for any referencing appointment while holding the
+same fence, and returns HTTP 409 while one exists. This prevents a concurrent
+creation/deletion race from leaving an appointment with a missing Patient.
+Rescheduling changes the UTC date, start time, and duration; the assigned
+Doctor remains unchanged.
+
+Endpoints:
+
+- `GET /api/appointments` - list appointments visible to the current role;
+  supports exact UTC `date` and controlled `status` filters.
+- `POST /api/appointments` - Receptionist-only appointment creation.
+- `GET /api/appointments/doctors` - Receptionist-only Doctor options for
+  scheduling.
+- `PATCH /api/appointments/[appointmentId]/reschedule` - Receptionist-only
+  rescheduling with the current revision.
+- `PATCH /api/appointments/[appointmentId]/cancel` - Receptionist-only
+  cancellation with a required reason and current revision.
+- `PATCH /api/appointments/[appointmentId]/status` - owning-Doctor status
+  update to Completed or No-show with the current revision.
+
+Sprint 7 tests use synthetic fixtures. `npm test` includes the focused
+appointment contract, policy, DTO, and authentication tests. Live MongoDB
+scenarios run with `npm run test:sprint7:integration`; they require an explicit
+`MONGODB_TEST_URI`, a separate database from `MONGODB_URI`, and transaction
+support. The integration test never falls back to `MONGODB_URI`; it uses that
+value only to verify database separation before connecting to the explicit
+test URI. Run `npm run test:sprint7` for the focused suite.
+
+The Sprint 7 maintainability run uses the established
+`node scripts/extract-metrics.js` workflow and scans the same application
+source directories as previous reports (`app`, `components`, `lib`, `models`,
+`services`, `utils`, `types`, and `middleware.ts`). Tests and scripts are not
+part of that source scope. Each run records per-function Cyclomatic and
+Halstead metrics, aggregate maxima/counts/averages, and writes a uniquely
+timestamped JSON report under `metrics/raw`.

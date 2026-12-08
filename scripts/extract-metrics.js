@@ -2,8 +2,8 @@
  * scripts/extract-metrics.js
  *
  * Strips TypeScript/JSX via Babel, then runs typhonjs-escomplex
- * against every source file to produce real McCabe CC and
- * Halstead metrics for the Sprint 1 baseline.
+ * against every application source file to produce McCabe CC and
+ * Halstead metrics for the current maintainability checkpoint.
  *
  * Usage: node scripts/extract-metrics.js
  */
@@ -31,7 +31,14 @@ const SOURCE_PATTERNS = [
 const results = [];
 let grandTotalCC = 0;
 let grandTotalFunctions = 0;
+let maxCyclomatic = 0;
 let highRiskFunctions = [];
+const halsteadTotals = {
+  volume: 0,
+  difficulty: 0,
+  effort: 0,
+  vocabulary: 0,
+};
 
 for (const pattern of SOURCE_PATTERNS) {
   const files = glob.sync(pattern, { cwd: process.cwd() });
@@ -66,6 +73,11 @@ for (const pattern of SOURCE_PATTERNS) {
       const name = method.name === "<anonymous>" ? "(anonymous)" : method.name;
       grandTotalCC += method.cyclomatic;
       grandTotalFunctions += 1;
+      maxCyclomatic = Math.max(maxCyclomatic, method.cyclomatic);
+      halsteadTotals.volume += method.halstead.volume;
+      halsteadTotals.difficulty += method.halstead.difficulty;
+      halsteadTotals.effort += method.halstead.effort;
+      halsteadTotals.vocabulary += method.halstead.vocabulary;
 
       results.push({
         file:       relativePath,
@@ -74,6 +86,7 @@ for (const pattern of SOURCE_PATTERNS) {
         halsteadVolume:     Number(method.halstead.volume.toFixed(2)),
         halsteadDifficulty: Number(method.halstead.difficulty.toFixed(2)),
         halsteadEffort:     Number(method.halstead.effort.toFixed(2)),
+        halsteadVocabulary: method.halstead.vocabulary,
       });
 
       if (method.cyclomatic > 10) {
@@ -85,7 +98,7 @@ for (const pattern of SOURCE_PATTERNS) {
 
 // ── Output ──────────────────────────────────────────────────────────────────
 
-console.log("\n=== SPRINT 1 METRIC EXTRACTION RESULTS ===\n");
+console.log("\n=== PRMS MAINTAINABILITY METRICS ===\n");
 
 const byFile = {};
 for (const r of results) {
@@ -105,8 +118,13 @@ for (const [file, fns] of Object.entries(byFile)) {
 console.log("\n=== SUMMARY ===");
 console.log(`Total functions analysed: ${grandTotalFunctions}`);
 console.log(`Sum of all method-level CC: ${grandTotalCC}`);
-console.log(`Average CC per function: ${(grandTotalCC / grandTotalFunctions).toFixed(2)}`);
+console.log(`Average CC per function: ${(grandTotalCC / Math.max(grandTotalFunctions, 1)).toFixed(2)}`);
+console.log(`Maximum CC: ${maxCyclomatic}`);
 console.log(`Functions exceeding CC threshold of 10: ${highRiskFunctions.length}`);
+console.log(`Average Halstead Volume: ${(halsteadTotals.volume / Math.max(grandTotalFunctions, 1)).toFixed(2)}`);
+console.log(`Average Halstead Difficulty: ${(halsteadTotals.difficulty / Math.max(grandTotalFunctions, 1)).toFixed(2)}`);
+console.log(`Average Halstead Effort: ${(halsteadTotals.effort / Math.max(grandTotalFunctions, 1)).toFixed(2)}`);
+console.log(`Average Halstead Vocabulary: ${(halsteadTotals.vocabulary / Math.max(grandTotalFunctions, 1)).toFixed(2)}`);
 
 if (highRiskFunctions.length > 0) {
   console.log("\nHIGH-RISK FUNCTIONS (CC > 10):");
@@ -119,7 +137,8 @@ if (highRiskFunctions.length > 0) {
 // hardcoded as "sprint1-metrics.json" on every run, which silently
 // overwrote prior checkpoints' raw data (Sprint 1's raw JSON was lost
 // this way before this fix was applied).
-const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
+const generatedAt = new Date().toISOString();
+const timestamp = generatedAt.replace(/[:.]/g, "-");
 const outputFilename = `metrics-extraction-${timestamp}.json`;
 
 // Ensure metrics/raw exists
@@ -132,12 +151,18 @@ fs.writeFileSync(
   outputPath,
   JSON.stringify(
     {
+      generatedAt,
       results,
       summary: {
         totalFunctions: grandTotalFunctions,
         sumCyclomatic: grandTotalCC,
-        averageCyclomatic: grandTotalCC / grandTotalFunctions,
+        averageCyclomatic: grandTotalCC / Math.max(grandTotalFunctions, 1),
+        maxCyclomatic,
         highRiskCount: highRiskFunctions.length,
+        averageHalsteadVolume: halsteadTotals.volume / Math.max(grandTotalFunctions, 1),
+        averageHalsteadDifficulty: halsteadTotals.difficulty / Math.max(grandTotalFunctions, 1),
+        averageHalsteadEffort: halsteadTotals.effort / Math.max(grandTotalFunctions, 1),
+        averageHalsteadVocabulary: halsteadTotals.vocabulary / Math.max(grandTotalFunctions, 1),
       },
     },
     null,

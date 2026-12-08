@@ -55,6 +55,7 @@
 import mongoose, { Types } from "mongoose";
 import { connectToDatabase } from "@/lib/mongodb";
 import ClinicalEncounterModel from "@/models/ClinicalEncounter";
+import AppointmentModel from "@/models/Appointment";
 import { generatePatientId } from "@/utils/generatePatientId";
 import PatientModel from "@/models/Patient";
 import {
@@ -93,6 +94,7 @@ export interface PatientDeleteStore {
 }
 
 class EncounterDeletionConflictError extends Error {}
+class AppointmentDeletionConflictError extends Error {}
 
 const mongoPatientDeleteStore: PatientDeleteStore = {
   async deletePatientIfNoClinicalEncounters(patientId) {
@@ -146,6 +148,34 @@ const mongoPatientDeleteStore: PatientDeleteStore = {
           );
         }
 
+        const fencedAppointmentPatient = await PatientModel.findOneAndUpdate(
+          { _id: patient._id },
+          { $inc: { appointmentReferenceWriteVersion: 1 } },
+          { new: true, session, runValidators: true }
+        )
+          .select("_id")
+          .lean<{ _id: Types.ObjectId }>()
+          .exec();
+        if (!fencedAppointmentPatient) {
+          outcome = {
+            success: false,
+            reason: "NOT_FOUND",
+            message: "Patient not found.",
+          };
+          return;
+        }
+
+        const appointment = await AppointmentModel.findOne({ patient: patient._id })
+          .select("_id")
+          .session(session)
+          .lean<{ _id: Types.ObjectId }>()
+          .exec();
+        if (appointment) {
+          throw new AppointmentDeletionConflictError(
+            "Patients with appointments cannot be deleted."
+          );
+        }
+
         const deleted = await PatientModel.findOneAndDelete(
           { _id: patient._id },
           { session }
@@ -169,6 +199,13 @@ const mongoPatientDeleteStore: PatientDeleteStore = {
           success: false,
           reason: "CONFLICT",
           message: "Patients with clinical encounters cannot be deleted.",
+        };
+      }
+      if (error instanceof AppointmentDeletionConflictError) {
+        return {
+          success: false,
+          reason: "CONFLICT",
+          message: "Patients with appointments cannot be deleted.",
         };
       }
       console.error("[deletePatientIfNoClinicalEncounters]", error);

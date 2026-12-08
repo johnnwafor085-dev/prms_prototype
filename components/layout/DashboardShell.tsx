@@ -47,6 +47,12 @@ const NAV_ITEMS: NavItem[] = [
     icon: "M21 21l-4.35-4.35m0 0A7.5 7.5 0 105.64 5.64a7.5 7.5 0 0011.01 11.01z",
   },
   {
+    label: "Appointments",
+    href: "/dashboard/appointments",
+    roles: [],
+    icon: "M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 012 2v13a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z",
+  },
+  {
     label: "Register Patient",
     href: "/dashboard/patients/register",
     roles: [UserRole.ADMIN, UserRole.RECEPTIONIST],
@@ -116,6 +122,9 @@ function getPageMeta(pathname: string): PageMeta {
   }
   if (pathname === "/dashboard/patients") {
     return { title: "Patient Search", section: "Patients" };
+  }
+  if (pathname === "/dashboard/appointments") {
+    return { title: "Appointments", section: "Scheduling" };
   }
   if (pathname === "/dashboard/reports/patients") {
     return { title: "Patient Report", section: "Reports" };

@@ -68,6 +68,18 @@ export type {
   TreatmentPlanResponse,
   ClinicalAmendmentResponse,
 } from "@/types/clinicalEncounter";
+export type {
+  AppointmentCreateInput,
+  AppointmentCancelInput,
+  AppointmentDoctorOption,
+  AppointmentHistoryResponse,
+  AppointmentListQuery,
+  AppointmentRescheduleInput,
+  AppointmentResponse,
+  AppointmentScheduleResponse,
+  AppointmentStatus,
+  AppointmentStatusUpdateInput,
+} from "@/types/appointment";
 
 // ─── API ──────────────────────────────────────────────────────────────────────
 

@@ -53,6 +53,7 @@ import { COLLECTIONS } from "@/utils/constants";
  */
 export interface IPatientDocument extends Omit<IPatient, "_id">, Document {
   clinicalEncounterWriteVersion: number;
+  appointmentReferenceWriteVersion: number;
 }
 
 // ─── Schema ───────────────────────────────────────────────────────────────────
@@ -127,6 +128,12 @@ const PatientSchema = new Schema<IPatientDocument>(
       min: 0,
       select: false,
       immutable: false,
+    },
+    appointmentReferenceWriteVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
+      select: false,
     },
   },
   {

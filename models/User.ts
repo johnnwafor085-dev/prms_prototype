@@ -32,6 +32,7 @@ export interface IUserDocument extends Document {
   email:     string;
   password:  string;
   role:      UserRole;
+  appointmentScheduleVersion: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -61,6 +62,12 @@ const UserSchema = new Schema<IUserDocument>(
       type:     String,
       enum:     Object.values(UserRole),   // Restricts to ADMIN | DOCTOR | RECEPTIONIST
       required: [true, "Role is required"],
+    },
+    appointmentScheduleVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
+      select: false,
     },
   },
   {
