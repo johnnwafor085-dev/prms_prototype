@@ -20,6 +20,8 @@
     "migrate:clinical-encounter-revisions": "tsx scripts/migrateClinicalEncounterRevision.ts"
   },
   "dependencies": {
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
     "bcryptjs": "^3.0.3",
     "jose": "^6.2.3",
     "mongoose": "^8.24.0",
