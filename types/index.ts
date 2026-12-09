@@ -107,6 +107,15 @@ export type {
   LaboratoryResultInput,
   LaboratoryAmendmentInput,
 } from "@/types/laboratory";
+export type {
+  BillingCurrency,
+  InvoiceStatus,
+  PaymentMethod,
+  ServiceChargeResponse,
+  InvoiceResponse,
+  InvoiceHistoryResponse,
+  PaymentResponse,
+} from "@/types/billing";
 
 // ─── API ──────────────────────────────────────────────────────────────────────
 

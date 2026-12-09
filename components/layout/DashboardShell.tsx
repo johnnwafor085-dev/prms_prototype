@@ -88,6 +88,18 @@ const NAV_ITEMS: NavItem[] = [
     roles: [UserRole.ADMIN, UserRole.DOCTOR, UserRole.LABORATORY_TECHNICIAN],
     icon: "M9 3h6m-5 0v7.5L5.5 18a2 2 0 001.8 3h9.4a2 2 0 001.8-3L14 10.5V3",
   },
+  {
+    label: "Billing",
+    href: "/dashboard/billing",
+    roles: [UserRole.ADMIN, UserRole.RECEPTIONIST],
+    icon: "M3 5h18v14H3V5zm4 4h6m-6 4h10m-10 3h4",
+  },
+  {
+    label: "Management Reports",
+    href: "/dashboard/reports/management",
+    roles: [UserRole.ADMIN],
+    icon: "M4 19V9m4 10V5m4 14v-7m4 7V3m4 16H2",
+  },
 ];
 
 const ROLE_LABELS: Record<UserRole, string> = {
@@ -162,6 +174,12 @@ function getPageMeta(pathname: string): PageMeta {
   }
   if (pathname.startsWith("/dashboard/laboratory")) {
     return { title: "Laboratory", section: "Testing and results" };
+  }
+  if (pathname.startsWith("/dashboard/billing")) {
+    return { title: "Billing", section: "Finance" };
+  }
+  if (pathname.startsWith("/dashboard/reports/management")) {
+    return { title: "Management Reports", section: "Analytics" };
   }
   if (pathname === "/dashboard/reports/patients") {
     return { title: "Patient Report", section: "Reports" };

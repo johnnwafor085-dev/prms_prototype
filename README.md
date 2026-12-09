@@ -382,3 +382,92 @@ synthetic and the test cleans up only its own records. Generate the
 Sprint 8 maintainability report using `node scripts/extract-metrics.js`; it
 uses the established application-source scope and writes a new timestamped
 JSON file under `metrics/raw`.
+
+### Sprint 9 Billing, Payments, Reporting and Analytics
+
+Sprint 9 consolidates the former Sprint 10 billing/payment scope and Sprint 11
+reporting scope. No separate Sprint 10 or Sprint 11 planning documents were
+present in this repository, so the following are the documented Sprint 9
+role and implementation decisions:
+
+- The supported roles remain `ADMIN`, `DOCTOR`, `RECEPTIONIST`, `PHARMACIST`,
+  and `LABORATORY_TECHNICIAN`. `RECEPTIONIST` handles routine invoice creation,
+  issuance, void requests subject to invoice lifecycle rules, payment recording,
+  and payment allocation. Receptionists may view service charges, invoices,
+  payment history, and balances, but cannot change service-charge configuration
+  or access management reports.
+- `ADMIN` has read-only access to invoices, payments, balances, and reports,
+  and is the only role that can manage service-charge configuration.
+  Administrators cannot create, issue, void, or record financial transactions
+  through the routine billing workflow. The `DOCTOR`, `PHARMACIST`, and
+  `LABORATORY_TECHNICIAN` roles have no billing or reporting access.
+- Existing accounts are not automatically reassigned. Any persisted account
+  with an unrecognized role requires an explicitly authorized data review;
+  it must not be silently promoted to another role.
+- Amounts are stored as integer minor units with an explicit ISO-style
+  currency value. This project does not invent service-charge prices.
+- Payment recording is manual. No external payment gateway is used.
+- UTC is the date/time boundary for reports. Date ranges use inclusive UTC
+  ISO 8601 boundaries.
+
+Billing collections preserve server-calculated invoice totals and append-only
+invoice history. Invoice lifecycle is `Draft -> Issued -> Partially Paid ->
+Paid`; only Draft or unpaid Issued invoices may be voided. Partially paid,
+Paid, and already voided invoices cannot be voided, preserving payment history
+and preventing inconsistent balances. Payment allocations are transactionally
+applied to invoice balances. Required idempotency keys prevent duplicate
+payment use.
+
+Endpoints:
+
+- `GET/POST /api/billing/service-charges`
+- `PATCH /api/billing/service-charges/[chargeId]`
+- `GET/POST /api/billing/invoices`
+- `GET /api/billing/invoices/[invoiceId]`
+- `POST /api/billing/invoices/[invoiceId]/issue`
+- `POST /api/billing/invoices/[invoiceId]/void`
+- `GET/POST /api/billing/payments`
+- `GET /api/reports?from=<UTC ISO>&to=<UTC ISO>&category=<category>`
+
+The management report derives patient, appointment, pharmacy, laboratory,
+invoice, payment, and outstanding figures from persisted application records.
+Financial reconciliation compares recorded payment totals with allocated
+payment totals. Aggregate reports do not expose clinical content or
+patient-identifying details.
+
+Run `npm run test:sprint9` for Sprint 9 contracts and policy tests. The live
+billing integration test runs only with an explicit `MONGODB_TEST_URI` and
+`npm run test:sprint9:integration`; it verifies database separation and
+transaction support and cleans only synthetic records it creates.
+
+#### Independent Sprint 9 review
+
+The independent review corrected two financial-boundary defects:
+
+- Invoice voiding is now prohibited once an invoice is partially paid or paid;
+  Draft and entirely unpaid Issued invoices remain voidable. This preserves
+  all existing payment history and avoids clearing a balance with payment
+  allocations.
+- Invoice totals and payment allocation totals are checked for JavaScript
+  safe-integer boundaries. Duplicate payment idempotency-key conflicts are
+  translated into controlled conflict responses.
+
+Payment allocation and invoice creation transaction callbacks use named
+helpers for patient/link validation and invoice-charge resolution. The
+allocator updates the invoice balance and append-only history using revision
+and outstanding-balance compare-and-swap conditions inside the same MongoDB
+transaction that creates the payment.
+
+The live Sprint 6, 7, 8, and 9 integration suites executed successfully after
+MongoDB Atlas connectivity was restored. The Sprint 9 integration test verifies
+partial and full payment, duplicate idempotency behavior, blocked partial/paid
+invoice voiding, and financial reconciliation with synthetic records.
+
+The final independent-review metrics artifact is
+`metrics/raw/metrics-extraction-2026-12-08T23-49-05-047Z.json`. It reports 820
+functions, 2269 method-level Cyclomatic Complexity, average 2.77, maximum 19,
+and 9 functions above CC 10. Newly introduced billing and reporting functions
+are no longer in the CC > 10 list. The remaining high-risk functions are
+pre-existing patient/dashboard/clinical functions plus `getManagementReport`,
+which remains at CC 12 and is still a candidate for later category-specific
+report orchestration if scope permits.
