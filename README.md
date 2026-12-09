@@ -69,9 +69,10 @@ provided only through the separate encounter endpoints documented below.
 JWT verification accepts HS256 only and validates the expected user ID, email,
 and role claims. Authentication remains stateless: logging out clears the
 browser cookie but does not revoke a copied token before its eight-hour expiry.
-Cookies are HttpOnly, Secure in production, and SameSite=Lax. There is no
-explicit CSRF token or Origin validation, so cross-site request protections
-should be reviewed before production deployment.
+Cookies are HttpOnly, Secure in production, and SameSite=Lax. Sprint 10 adds
+Origin/Referer validation for state-changing API requests; production
+deployments must configure the exact `APP_ORIGIN`. This check is not a token
+revocation mechanism or a substitute for deployment-level controls.
 
 ### Sprint 6.1 Clinical Encounters
 
@@ -467,7 +468,55 @@ The final independent-review metrics artifact is
 `metrics/raw/metrics-extraction-2026-12-08T23-49-05-047Z.json`. It reports 820
 functions, 2269 method-level Cyclomatic Complexity, average 2.77, maximum 19,
 and 9 functions above CC 10. Newly introduced billing and reporting functions
-are no longer in the CC > 10 list. The remaining high-risk functions are
-pre-existing patient/dashboard/clinical functions plus `getManagementReport`,
-which remains at CC 12 and is still a candidate for later category-specific
-report orchestration if scope permits.
+from the Sprint 9 changes are no longer in the CC > 10 list in that snapshot.
+`getManagementReport` remained at CC 12 in that snapshot and was refactored
+during Sprint 10; see the Sprint 10 metrics artifact for the current result.
+
+### Sprint 10 Quality, Security, and Deployment Readiness
+
+Sprint 10 hardening adds authentication request validation, same-origin checks
+for state-changing API requests, centralized shared rate limiting, route
+protection registration, safer runtime configuration validation, seed-target
+safeguards, and a focused reporting-service refactor. The Next.js 16
+`middleware.ts` entrypoint is migrated to `proxy.ts`; route handlers and
+services retain their own authorization checks.
+
+Login input now uses a strict contract and rejects unknown fields. In
+production, JWT operations reject secrets shorter than 32 bytes. MongoDB
+connection configuration accepts only `mongodb://` and `mongodb+srv://`
+targets. The seed script does not use `MONGODB_URI`: it requires an explicitly
+configured seed URI, owner-approved exact host allowlist, and matching
+`--confirm-host`, `--confirm-database`, and `--environment=development|test`
+arguments. The example environment file contains placeholders only.
+
+Copy `.env.example` to `.env.local` for local development and configure Upstash
+Redis REST URL/token for API requests. Configure a random JWT secret of at
+least 32 bytes and `APP_ORIGIN` to the canonical application origin before
+production use. Deployments must also provide `UPSTASH_REDIS_REST_URL` and
+`UPSTASH_REDIS_REST_TOKEN` in the Netlify environment configuration. Sprint 10
+does not deploy the application or connect to a production database.
+
+Run Sprint 10 unit checks with `npm run test:sprint10`; `npm test` includes
+them with the Sprint 5–9 suites. Live database suites must use the explicit,
+isolated `MONGODB_TEST_URI` and are not run against `MONGODB_URI`. The Sprint
+10 verification report is in
+[`docs/sprint10-quality-security-review.md`](./docs/sprint10-quality-security-review.md).
+
+Verified 2026-12-09: after adding distributed rate limiting, `npm test` passed
+70/70 tests and the Sprint 10 focused suite passed 19/19; lint, TypeScript, and
+`git diff --check` passed. The production build passed with a 4 GB Node heap
+after a default-heap run exhausted memory during TypeScript checking. The
+Sprint 6–9 live integration suites passed against the isolated test database
+in the preceding Sprint 10 verification; they were not rerun for this
+rate-limit-only change.
+
+The final maintainability artifact is
+`metrics/raw/metrics-extraction-2026-12-09T10-25-10-036Z.json`. Compared with
+the Sprint 8 baseline it has 835 functions, total CC 2324, mean CC 2.78,
+maximum CC 19, and 8 functions above CC 10. The Sprint 10 report contains the
+full Halstead comparison and remaining high-complexity list. No production
+deployment was performed. The current local environment lacks `APP_ORIGIN`
+and its JWT secret is under the production minimum; provide those values and
+Upstash credentials before any production deployment. Rate-limiting policies,
+trusted Netlify IP source, 429/503 behavior, and configuration steps are
+documented in the Sprint 10 review report.

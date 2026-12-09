@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --env-file=.env.local --test tests/sprint5.test.ts tests/sprint6.test.ts tests/sprint7.test.ts tests/sprint8.test.ts tests/sprint9.test.ts",
+    "test": "tsx --env-file=.env.local --test tests/sprint5.test.ts tests/sprint6.test.ts tests/sprint7.test.ts tests/sprint8.test.ts tests/sprint9.test.ts tests/sprint10.test.ts",
+    "test:sprint10": "tsx --env-file=.env.local --test tests/sprint10.test.ts",
     "test:sprint6": "tsx --env-file=.env.local --test tests/sprint6.test.ts",
     "test:sprint6:integration": "tsx --env-file=.env.local --test tests/sprint6.integration.test.ts",
     "test:sprint7": "tsx --env-file=.env.local --test tests/sprint7.test.ts",
@@ -19,6 +20,8 @@
     "migrate:clinical-encounter-revisions": "tsx scripts/migrateClinicalEncounterRevision.ts"
   },
   "dependencies": {
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
     "bcryptjs": "^3.0.3",
     "jose": "^6.2.3",
     "mongoose": "^8.24.0",

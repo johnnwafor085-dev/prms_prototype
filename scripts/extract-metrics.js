@@ -25,7 +25,7 @@ const SOURCE_PATTERNS = [
   "services/**/*.ts",
   "utils/**/*.ts",
   "types/**/*.ts",
-  "middleware.ts",
+  "proxy.ts",
 ];
 
 const results = [];
