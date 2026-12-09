@@ -41,6 +41,7 @@ import { comparePassword } from "@/lib/password";
 import { signToken } from "@/lib/jwt";
 import UserModel from "@/models/User";
 import { PublicUser, JwtPayload, UserRole } from "@/types";
+import { LoginRequest, LoginRequestSchema } from "@/types/auth";
 
 // ─── Result Types ─────────────────────────────────────────────────────────────
 
@@ -70,10 +71,7 @@ export type AuthResult =
  * with the function that uses it — a cohesion decision.
  * If login input requirements change, only this file changes.
  */
-export interface LoginCredentials {
-  email: string;
-  password: string;
-}
+export type LoginCredentials = LoginRequest;
 
 // ─── Auth Service ─────────────────────────────────────────────────────────────
 
@@ -97,7 +95,11 @@ export interface LoginCredentials {
  * @returns AuthResult — success with token, or failure with message.
  */
 export async function login(credentials: LoginCredentials): Promise<AuthResult> {
-  const { email, password } = credentials;
+  const parsed = LoginRequestSchema.safeParse(credentials);
+  if (!parsed.success) {
+    return { success: false, message: "Invalid email or password." };
+  }
+  const { email, password } = parsed.data;
 
   // Guard 1 — Reject obviously incomplete input immediately.
   // Keeps downstream code free from null-handling.
@@ -120,7 +122,10 @@ export async function login(credentials: LoginCredentials): Promise<AuthResult> 
     return { success: false, message: "Invalid email or password." };
   }
 
-  if (user.isActive === false) {
+  if (
+    user.isActive === false ||
+    !Object.values(UserRole).includes(user.role as UserRole)
+  ) {
     return { success: false, message: "Invalid email or password." };
   }
 

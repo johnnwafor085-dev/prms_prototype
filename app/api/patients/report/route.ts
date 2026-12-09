@@ -22,7 +22,7 @@
  *         alongside searchPatients() and getPatientById())
  *   - Validation               → none required; the report takes
  *                                 no input
- *   - Authentication            → middleware.ts (this path is
+ *   - Authentication            → proxy.ts (this path is
  *                                 already covered by the existing
  *                                 "/api/patients" entry in
  *                                 PROTECTED_ROUTES via prefix

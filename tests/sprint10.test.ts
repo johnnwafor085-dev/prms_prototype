@@ -1,0 +1,182 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { NextRequest } from "next/server";
+import { POST as loginRoute } from "../app/api/auth/login/route";
+import { assertJwtSecretStrength } from "../lib/jwt";
+import { validateMongoUri } from "../lib/mongodb";
+import { hasTrustedRequestOrigin } from "../lib/requestOrigin";
+import { proxy } from "../proxy";
+import { getSeedConfiguration } from "../scripts/seedConfiguration";
+import { buildManagementReportResponse } from "../services/reportingService";
+import { LoginRequestSchema } from "../types/auth";
+import { PROTECTED_ROUTES } from "../utils/constants";
+
+test("Sprint 10 login contract rejects malformed, oversized, and unknown input", () => {
+  assert.equal(LoginRequestSchema.safeParse({
+    email: "synthetic@example.test",
+    password: "SyntheticPassword123",
+  }).success, true);
+  assert.equal(LoginRequestSchema.safeParse({
+    email: "not-an-email",
+    password: "SyntheticPassword123",
+  }).success, false);
+  assert.equal(LoginRequestSchema.safeParse({
+    email: "synthetic@example.test",
+    password: "SyntheticPassword123",
+    role: "ADMIN",
+  }).success, false);
+  assert.equal(LoginRequestSchema.safeParse({
+    email: "synthetic@example.test",
+    password: "x".repeat(129),
+  }).success, false);
+});
+
+test("Sprint 10 login route rejects unknown fields before authentication", async () => {
+  const response = await loginRoute(new NextRequest("http://localhost:3000/api/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      email: "synthetic@example.test",
+      password: "SyntheticPassword123",
+      role: "ADMIN",
+    }),
+  }));
+  assert.equal(response.status, 400);
+});
+
+test("Sprint 10 origin policy accepts only the configured request origin", () => {
+  const matchingRequest = new Request("https://prms.example.test/api/patients", {
+    method: "POST",
+    headers: { origin: "https://prms.example.test" },
+  });
+  assert.equal(hasTrustedRequestOrigin(matchingRequest, {
+    configuredOrigin: "https://prms.example.test/",
+    production: true,
+  }), true);
+
+  const mismatchedRequest = new Request("https://prms.example.test/api/patients", {
+    method: "POST",
+    headers: { origin: "https://attacker.example.test" },
+  });
+  assert.equal(hasTrustedRequestOrigin(mismatchedRequest, {
+    configuredOrigin: "https://prms.example.test",
+    production: true,
+  }), false);
+
+  const refererRequest = new Request("https://prms.example.test/api/patients", {
+    method: "POST",
+    headers: { referer: "https://prms.example.test/dashboard" },
+  });
+  assert.equal(hasTrustedRequestOrigin(refererRequest, {
+    configuredOrigin: "https://prms.example.test",
+    production: true,
+  }), true);
+  assert.equal(hasTrustedRequestOrigin(matchingRequest, { production: true }), false);
+});
+
+test("Sprint 10 Proxy blocks cross-origin mutations and protects clinical APIs", async () => {
+  const originalOrigin = process.env.APP_ORIGIN;
+  process.env.APP_ORIGIN = "https://prms.example.test";
+  try {
+    const rejected = await proxy(new NextRequest("https://prms.example.test/api/auth/login", {
+      method: "POST",
+      headers: { origin: "https://attacker.example.test" },
+    }));
+    assert.equal(rejected.status, 403);
+
+    const accepted = await proxy(new NextRequest("https://prms.example.test/api/auth/login", {
+      method: "POST",
+      headers: { origin: "https://prms.example.test" },
+    }));
+    assert.equal(accepted.status, 200);
+
+    const protectedRoute = await proxy(new NextRequest(
+      "https://prms.example.test/api/clinical-encounters"
+    ));
+    assert.equal(protectedRoute.status, 307);
+    assert.equal(
+      protectedRoute.headers.get("location"),
+      "https://prms.example.test/login"
+    );
+  } finally {
+    if (originalOrigin === undefined) delete process.env.APP_ORIGIN;
+    else process.env.APP_ORIGIN = originalOrigin;
+  }
+});
+
+test("Sprint 10 JWT production secret policy requires at least 32 bytes", () => {
+  assert.doesNotThrow(() => assertJwtSecretStrength(new Uint8Array(32), true));
+  assert.throws(() => assertJwtSecretStrength(new Uint8Array(31), true), /32 bytes/);
+  assert.doesNotThrow(() => assertJwtSecretStrength(new Uint8Array(1), false));
+});
+
+test("Sprint 10 MongoDB URI validation rejects non-MongoDB and malformed targets", () => {
+  assert.equal(validateMongoUri("mongodb://127.0.0.1:27017/prms_test"), "mongodb://127.0.0.1:27017/prms_test");
+  assert.equal(validateMongoUri("mongodb+srv://cluster.example.test/prms_test"), "mongodb+srv://cluster.example.test/prms_test");
+  assert.throws(() => validateMongoUri(undefined), /MONGODB_URI/);
+  assert.throws(() => validateMongoUri("https://example.test/prms"), /mongodb/);
+  assert.throws(() => validateMongoUri("mongodb+srv://cluster.example.test:27017/prms_test"), /SRV host/);
+  assert.throws(() => validateMongoUri("mongodb://example.test:99999/prms_test"), /mongodb/);
+});
+
+test("Sprint 10 clinical encounter API is included in protected route prefixes", () => {
+  assert.equal(PROTECTED_ROUTES.includes("/api/clinical-encounters"), true);
+});
+
+test("Sprint 10 seed target requires explicit approved non-production confirmations", () => {
+  assert.throws(() => getSeedConfiguration({
+    MONGODB_URI: "mongodb://127.0.0.1:27017/prms_dev",
+  }, []), /MONGODB_SEED_URI/);
+
+  const environment = {
+    MONGODB_SEED_URI: "mongodb://localhost:27017/prms_dev",
+    MONGODB_SEED_APPROVED_HOSTS: "localhost:27017",
+  };
+  assert.equal(getSeedConfiguration(environment, [
+    "--confirm-host=localhost:27017",
+    "--confirm-database=prms_dev",
+    "--environment=development",
+  ]).databaseName, "prms_dev");
+  assert.throws(() => getSeedConfiguration({
+    ...environment,
+    MONGODB_SEED_URI: "mongodb://localhost:27017/prms_production",
+  }, [
+    "--confirm-host=localhost:27017",
+    "--confirm-database=prms_production",
+    "--environment=development",
+  ]), /non-production/);
+});
+
+test("Sprint 10 report response preserves empty defaults and financial reconciliation", () => {
+  const empty = buildManagementReportResponse(
+    new Date("2026-01-01T00:00:00.000Z"),
+    new Date("2026-01-31T23:59:59.999Z"),
+    null,
+    null
+  );
+  assert.equal(empty.patientRegistration.registered, 0);
+  assert.equal(empty.financial.paymentCount, 0);
+  assert.deepEqual(empty.financial.invoicedMinorByCurrency, {});
+  assert.equal(empty.reconciliation.reconciles, true);
+
+  const financial = {
+    invoicedMinorByCurrency: { NGN: 1200 },
+    paidMinorByCurrency: { NGN: 400 },
+    outstandingMinorByCurrency: { NGN: 800 },
+    paymentCount: 1,
+    recordedPaidMinorByCurrency: { NGN: 400 },
+    allocatedPaidMinorByCurrency: { NGN: 400 },
+  };
+  assert.equal(buildManagementReportResponse(
+    new Date("2026-01-01T00:00:00.000Z"),
+    new Date("2026-01-31T23:59:59.999Z"),
+    null,
+    financial
+  ).reconciliation.reconciles, true);
+  assert.equal(buildManagementReportResponse(
+    new Date("2026-01-01T00:00:00.000Z"),
+    new Date("2026-01-31T23:59:59.999Z"),
+    null,
+    { ...financial, allocatedPaidMinorByCurrency: { NGN: 300 } }
+  ).reconciliation.reconciles, false);
+});

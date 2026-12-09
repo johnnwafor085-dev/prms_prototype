@@ -47,6 +47,7 @@ import { login }                     from "@/services/authService";
 import { successResponse, errorResponse, isMalformedJsonError } from "@/utils/apiResponse";
 import { AUTH_COOKIE_NAME }          from "@/utils/constants";
 import { PublicUser }                from "@/types";
+import { LoginRequestSchema } from "@/types/auth";
 
 // ─── Cookie Configuration ─────────────────────────────────────────────────────
 
@@ -58,7 +59,7 @@ import { PublicUser }                from "@/types";
 const COOKIE_CONFIG = {
   httpOnly: true,     // Inaccessible to client-side JavaScript — prevents XSS theft
   secure:   process.env.NODE_ENV === "production", // HTTPS only in production
-  sameSite: "lax",   // Mitigates some cross-site requests; no explicit CSRF token is used
+  sameSite: "lax",   // Additional browser-side protection alongside Proxy Origin validation
   maxAge:   8 * 60 * 60, // 8 hours in seconds — matches JWT expiry in lib/jwt.ts
   path:     "/",         // Cookie is sent with every request to this domain
 } as const;
@@ -84,15 +85,18 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
     // ── Parse Request Body ────────────────────────────────────────────────────
 
-    const body = await request.json();
-    const { email, password } = body as { email: string; password: string };
+    const body: unknown = await request.json();
+    const parsed = LoginRequestSchema.safeParse(body);
+    if (!parsed.success) {
+      return errorResponse("Login details are invalid.", 400);
+    }
 
     // ── Delegate to Service Layer ─────────────────────────────────────────────
 
     // authService.login() handles all credential logic.
     // This handler does not know HOW authentication works —
     // only what to do with the result.
-    const result = await login({ email, password });
+    const result = await login(parsed.data);
 
     // ── Handle Failure ────────────────────────────────────────────────────────
 

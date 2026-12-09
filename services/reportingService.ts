@@ -8,7 +8,11 @@ import LaboratoryRequestModel from "@/models/LaboratoryRequest";
 import PatientModel from "@/models/Patient";
 import PaymentModel from "@/models/Payment";
 import UserModel from "@/models/User";
-import { ReportRangeSchema, ManagementReportResponse } from "@/types/report";
+import {
+  ReportRangeInput,
+  ReportRangeSchema,
+  ManagementReportResponse,
+} from "@/types/report";
 import { UserRole } from "@/types";
 
 export type ReportingFailureReason = "VALIDATION" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "SERVER_ERROR";
@@ -135,6 +139,113 @@ async function getFinancialMetrics(dateFilter: { createdAt: { $gte: Date; $lte: 
   };
 }
 
+type OperationalMetrics = Awaited<ReturnType<typeof getOperationalMetrics>>;
+type FinancialMetrics = Awaited<ReturnType<typeof getFinancialMetrics>>;
+
+function buildPatientRegistrationMetrics(operational: OperationalMetrics | null) {
+  return {
+    registered: operational?.registered ?? 0,
+    active: operational?.activePatients ?? 0,
+  };
+}
+
+function buildAppointmentMetrics(operational: OperationalMetrics | null) {
+  return {
+    total: operational?.appointmentTotal ?? 0,
+    scheduled: operational?.appointmentScheduled ?? 0,
+    completed: operational?.appointmentCompleted ?? 0,
+    noShow: operational?.appointmentNoShow ?? 0,
+    cancelled: operational?.appointmentCancelled ?? 0,
+  };
+}
+
+function buildPharmacyMetrics(operational: OperationalMetrics | null) {
+  return {
+    dispenses: operational?.dispenseCount ?? 0,
+    dispensedUnits: operational?.dispensedUnits ?? 0,
+  };
+}
+
+function buildLaboratoryMetrics(operational: OperationalMetrics | null) {
+  return {
+    requests: operational?.laboratoryRequests ?? 0,
+    completed: operational?.laboratoryCompleted ?? 0,
+    cancelled: operational?.laboratoryCancelled ?? 0,
+  };
+}
+
+function buildFinancialSummary(financial: FinancialMetrics | null) {
+  return {
+    invoicedMinorByCurrency: financial?.invoicedMinorByCurrency ?? {},
+    paidMinorByCurrency: financial?.paidMinorByCurrency ?? {},
+    outstandingMinorByCurrency: financial?.outstandingMinorByCurrency ?? {},
+    paymentCount: financial?.paymentCount ?? 0,
+  };
+}
+
+function buildReconciliationSummary(financial: FinancialMetrics | null) {
+  return {
+    recordedPaidMinorByCurrency: financial?.recordedPaidMinorByCurrency ?? {},
+    allocatedPaidMinorByCurrency: financial?.allocatedPaidMinorByCurrency ?? {},
+    reconciles: financial
+      ? reconcilesCurrencyTotals(
+          financial.recordedPaidMinorByCurrency,
+          financial.allocatedPaidMinorByCurrency
+        )
+      : true,
+  };
+}
+
+type AuthorizedReportMetrics =
+  | {
+      success: true;
+      operational: OperationalMetrics | null;
+      financial: FinancialMetrics | null;
+    }
+  | ReportingFailure;
+
+async function getAuthorizedReportMetrics(
+  actor: CurrentUser,
+  category: ReportRangeInput["category"],
+  dateFilter: { createdAt: { $gte: Date; $lte: Date } }
+): Promise<AuthorizedReportMetrics> {
+  const requestedOperational = category !== "financial";
+  const requestedFinancial = category === "financial" || category === undefined;
+  const canReadOperational = requestedOperational &&
+    await authorizeReport(actor, "reports.operational");
+  const canReadFinancial = requestedFinancial &&
+    await authorizeReport(actor, "reports.financial");
+  if (!canReadOperational && !canReadFinancial) {
+    return failure("FORBIDDEN", "Report access is required.");
+  }
+
+  const operational = canReadOperational
+    ? await getOperationalMetrics(dateFilter)
+    : null;
+  const financial = canReadFinancial
+    ? await getFinancialMetrics(dateFilter)
+    : null;
+  return { success: true, operational, financial };
+}
+
+export function buildManagementReportResponse(
+  from: Date,
+  to: Date,
+  operational: OperationalMetrics | null,
+  financial: FinancialMetrics | null
+): ManagementReportResponse {
+  return {
+    from: from.toISOString(),
+    to: to.toISOString(),
+    patientRegistration: buildPatientRegistrationMetrics(operational),
+    appointments: buildAppointmentMetrics(operational),
+    pharmacy: buildPharmacyMetrics(operational),
+    laboratory: buildLaboratoryMetrics(operational),
+    financial: buildFinancialSummary(financial),
+    reconciliation: buildReconciliationSummary(financial),
+  };
+}
+
 export async function getManagementReport(
   input: unknown,
   actor: CurrentUser
@@ -143,67 +254,17 @@ export async function getManagementReport(
   if (!parsed.success) return failure("VALIDATION", "Report filters are invalid.");
   const from = parsed.data.from ? new Date(parsed.data.from) : new Date("1970-01-01T00:00:00.000Z");
   const to = parsed.data.to ? new Date(parsed.data.to) : new Date();
-  const category = parsed.data.category;
-  const requestedOperational = category !== "financial";
-  const requestedFinancial = category === "financial" || category === undefined;
-  const canReadOperational = requestedOperational && await authorizeReport(actor, "reports.operational");
-  const canReadFinancial = requestedFinancial && await authorizeReport(actor, "reports.financial");
-  if (!canReadOperational && !canReadFinancial) {
-    return failure("FORBIDDEN", "Report access is required.");
-  }
-
   const dateFilter = { createdAt: { $gte: from, $lte: to } };
-  const operational = canReadOperational
-    ? await getOperationalMetrics(dateFilter)
-    : null;
-  const financial = canReadFinancial
-    ? await getFinancialMetrics(dateFilter)
-    : null;
-
-  const reconciles =
-    financial
-      ? reconcilesCurrencyTotals(
-          financial.recordedPaidMinorByCurrency,
-          financial.allocatedPaidMinorByCurrency
-        )
-      : true;
+  const metrics = await getAuthorizedReportMetrics(actor, parsed.data.category, dateFilter);
+  if (!metrics.success) return metrics;
 
   return {
     success: true,
-    value: {
-      from: from.toISOString(),
-      to: to.toISOString(),
-      patientRegistration: {
-        registered: operational?.registered ?? 0,
-        active: operational?.activePatients ?? 0,
-      },
-      appointments: {
-        total: operational?.appointmentTotal ?? 0,
-        scheduled: operational?.appointmentScheduled ?? 0,
-        completed: operational?.appointmentCompleted ?? 0,
-        noShow: operational?.appointmentNoShow ?? 0,
-        cancelled: operational?.appointmentCancelled ?? 0,
-      },
-      pharmacy: {
-        dispenses: operational?.dispenseCount ?? 0,
-        dispensedUnits: operational?.dispensedUnits ?? 0,
-      },
-      laboratory: {
-        requests: operational?.laboratoryRequests ?? 0,
-        completed: operational?.laboratoryCompleted ?? 0,
-        cancelled: operational?.laboratoryCancelled ?? 0,
-      },
-      financial: {
-        invoicedMinorByCurrency: financial?.invoicedMinorByCurrency ?? {},
-        paidMinorByCurrency: financial?.paidMinorByCurrency ?? {},
-        outstandingMinorByCurrency: financial?.outstandingMinorByCurrency ?? {},
-        paymentCount: financial?.paymentCount ?? 0,
-      },
-      reconciliation: {
-        recordedPaidMinorByCurrency: financial?.recordedPaidMinorByCurrency ?? {},
-        allocatedPaidMinorByCurrency: financial?.allocatedPaidMinorByCurrency ?? {},
-        reconciles,
-      },
-    },
+    value: buildManagementReportResponse(
+      from,
+      to,
+      metrics.operational,
+      metrics.financial
+    ),
   };
 }

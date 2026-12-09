@@ -14,7 +14,7 @@
  *   - Matching strategy (case-insensitivity, ID/name matching)
  *       → services/patientSearchService.ts
  *   - Database queries            → services/patientSearchService.ts
- *   - Authentication               → middleware.ts (this route must be
+ *   - Authentication               → proxy.ts (this route must be
  *                                     added to PROTECTED_ROUTES — see
  *                                     utils/constants.ts update below)
  *

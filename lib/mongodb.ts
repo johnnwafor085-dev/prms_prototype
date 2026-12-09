@@ -18,13 +18,35 @@
 
 import mongoose, { Mongoose } from "mongoose";
 
-const MONGODB_URI = process.env.MONGODB_URI as string;
-
-if (!MONGODB_URI) {
-  throw new Error(
-    "Please define the MONGODB_URI environment variable in .env.local"
-  );
+export function validateMongoUri(uri: string | undefined): string {
+  if (!uri || uri.trim() !== uri) {
+    throw new Error("MONGODB_URI must be set to a valid MongoDB connection URI.");
+  }
+  const match = /^(mongodb(?:\+srv)?:\/\/)([^/?#]+)(?:\/[^?#]*)?(?:\?[^#]*)?$/i.exec(uri);
+  const authority = match?.[2];
+  const host = authority?.slice(authority.lastIndexOf("@") + 1);
+  if (!match || !host || /\s/.test(host)) {
+    throw new Error("MONGODB_URI must be a valid mongodb:// or mongodb+srv:// URI.");
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(uri);
+  } catch {
+    throw new Error("MONGODB_URI must be a valid mongodb:// or mongodb+srv:// URI.");
+  }
+  if (!parsed.hostname) {
+    throw new Error("MONGODB_URI must include a MongoDB host.");
+  }
+  if (
+    parsed.protocol === "mongodb+srv:" &&
+    (host.includes(",") || parsed.port)
+  ) {
+    throw new Error("MONGODB_URI uses an invalid MongoDB SRV host.");
+  }
+  return uri;
 }
+
+const MONGODB_URI = validateMongoUri(process.env.MONGODB_URI);
 
 /**
  * Extend the Node.js global type to include our mongoose cache.

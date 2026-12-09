@@ -11,7 +11,7 @@
  *     by the production auth flow — never insert plain-text passwords
  *
  * USAGE:
- *   npx tsx scripts/seed.ts
+ *   npx tsx scripts/seed.ts --confirm-host=<host> --confirm-database=<name> --environment=development|test
  *
  * DESIGN NOTES:
  *   - Idempotent: checks for existing users by email before
@@ -37,6 +37,7 @@ import mongoose from "mongoose";
 import { hashPassword } from "@/lib/password";
 import UserModel from "@/models/User";
 import { UserRole } from "@/types";
+import { getSeedConfiguration } from "./seedConfiguration";
 
 // ─── Seed Data ────────────────────────────────────────────────────────────────
 
@@ -107,23 +108,21 @@ async function seedUsers(): Promise<void> {
 // ─── Script Entry Point ───────────────────────────────────────────────────────
 
 async function run(): Promise<void> {
-  const uri = process.env.MONGODB_URI;
-
-  if (!uri) {
-    console.error("MONGODB_URI is not defined. Check your .env.local file.");
-    process.exit(1);
+  const configuration = getSeedConfiguration(process.env, process.argv);
+  await mongoose.connect(configuration.uri, { bufferCommands: false });
+  try {
+    await seedUsers();
+    console.log(`Seed complete for the ${configuration.environment} database "${configuration.databaseName}".`);
+  } finally {
+    await mongoose.disconnect();
   }
-
-  await mongoose.connect(uri);
-  console.log("Connected to MongoDB.");
-
-  await seedUsers();
-
-  await mongoose.disconnect();
-  console.log("Seed complete. Disconnected.");
 }
 
 run().catch((error) => {
-  console.error("Seed script failed:", error);
-  process.exit(1);
+  if (error instanceof Error && !error.message.includes("Mongo")) {
+    console.error("Seed script failed:", error.message);
+  } else {
+    console.error("Seed script failed; database connection details were not logged.");
+  }
+  process.exitCode = 1;
 });

@@ -12,6 +12,7 @@ export const PROTECTED_ROUTES = [
   "/dashboard",
   "/api/patients",
   "/api/appointments",
+  "/api/clinical-encounters",
   "/api/admin",
   "/api/pharmacy",
   "/api/laboratory",
