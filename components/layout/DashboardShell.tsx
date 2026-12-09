@@ -91,13 +91,13 @@ const NAV_ITEMS: NavItem[] = [
   {
     label: "Billing",
     href: "/dashboard/billing",
-    roles: [UserRole.BILLING_CLERK],
+    roles: [UserRole.ADMIN, UserRole.RECEPTIONIST],
     icon: "M3 5h18v14H3V5zm4 4h6m-6 4h10m-10 3h4",
   },
   {
     label: "Management Reports",
     href: "/dashboard/reports/management",
-    roles: [UserRole.ADMIN, UserRole.BILLING_CLERK],
+    roles: [UserRole.ADMIN],
     icon: "M4 19V9m4 10V5m4 14v-7m4 7V3m4 16H2",
   },
 ];
@@ -108,7 +108,6 @@ const ROLE_LABELS: Record<UserRole, string> = {
   [UserRole.RECEPTIONIST]: "Receptionist",
   [UserRole.PHARMACIST]: "Pharmacist",
   [UserRole.LABORATORY_TECHNICIAN]: "Laboratory Technician",
-  [UserRole.BILLING_CLERK]: "Billing Clerk",
 };
 
 const ROLE_BADGE_VARIANT: Record<UserRole, "primary" | "teal" | "neutral"> = {
@@ -117,7 +116,6 @@ const ROLE_BADGE_VARIANT: Record<UserRole, "primary" | "teal" | "neutral"> = {
   [UserRole.RECEPTIONIST]: "neutral",
   [UserRole.PHARMACIST]: "teal",
   [UserRole.LABORATORY_TECHNICIAN]: "primary",
-  [UserRole.BILLING_CLERK]: "neutral",
 };
 
 function getRoleLabel(role: string): string {

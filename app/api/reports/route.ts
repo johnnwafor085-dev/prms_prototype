@@ -8,7 +8,7 @@ import { getManagementReport } from "@/services/reportingService";
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const auth = await authenticateBillingRequest(request);
   if (!auth.authorized) return auth.response;
-  const denied = requireBillingRole(auth.actor, [UserRole.ADMIN, UserRole.BILLING_CLERK]);
+  const denied = requireBillingRole(auth.actor, [UserRole.ADMIN]);
   if (denied) return denied;
   try {
     const search = request.nextUrl.searchParams;

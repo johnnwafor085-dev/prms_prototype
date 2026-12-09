@@ -11,7 +11,7 @@ export async function GET(
 ): Promise<NextResponse> {
   const auth = await authenticateBillingRequest(request);
   if (!auth.authorized) return auth.response;
-  const denied = requireBillingRole(auth.actor, [UserRole.ADMIN, UserRole.BILLING_CLERK]);
+  const denied = requireBillingRole(auth.actor, [UserRole.ADMIN, UserRole.RECEPTIONIST]);
   if (denied) return denied;
   const { invoiceId } = await params;
   try {

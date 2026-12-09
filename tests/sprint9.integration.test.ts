@@ -45,6 +45,10 @@ test(
         issueInvoice,
         recordPayment,
         voidInvoice,
+        listServiceCharges,
+        updateServiceCharge,
+        listInvoices,
+        listPayments,
       } = await import("../services/billingService");
       const { getManagementReport } = await import("../services/reportingService");
       await connectToDatabase();
@@ -61,19 +65,33 @@ test(
         await probe.endSession();
       }
 
-      const billingUser = await UserModel.create({
-        username: `s9-${suffix}-billing`,
-        email: `s9-${suffix}-billing@synthetic.example`,
+      const adminUser = await UserModel.create({
+        username: `s9-${suffix}-admin`,
+        email: `s9-${suffix}-admin@synthetic.example`,
         password: "$2b$synthetic-not-a-real-password",
-        role: UserRole.BILLING_CLERK,
+        role: UserRole.ADMIN,
         isActive: true,
       });
-      createdUsers.push(billingUser._id as Types.ObjectId);
-      const billingActor: CurrentUser = {
-        userId: String(billingUser._id),
-        username: billingUser.username,
-        email: billingUser.email,
-        role: UserRole.BILLING_CLERK,
+      createdUsers.push(adminUser._id as Types.ObjectId);
+      const adminActor: CurrentUser = {
+        userId: String(adminUser._id),
+        username: adminUser.username,
+        email: adminUser.email,
+        role: UserRole.ADMIN,
+      };
+      const receptionistUser = await UserModel.create({
+        username: `s9-${suffix}-receptionist`,
+        email: `s9-${suffix}-receptionist@synthetic.example`,
+        password: "$2b$synthetic-not-a-real-password",
+        role: UserRole.RECEPTIONIST,
+        isActive: true,
+      });
+      createdUsers.push(receptionistUser._id as Types.ObjectId);
+      const receptionistActor: CurrentUser = {
+        userId: String(receptionistUser._id),
+        username: receptionistUser.username,
+        email: receptionistUser.email,
+        role: UserRole.RECEPTIONIST,
       };
 
       const patient = await PatientModel.create({
@@ -93,19 +111,30 @@ test(
         name: "Synthetic service",
         amountMinor: 5000,
         currency: "NGN",
-      }, billingActor);
+      }, adminActor);
       assert.equal(chargeResult.success, true);
       if (!chargeResult.success) throw new Error("Synthetic charge creation failed.");
       const charge = await ServiceChargeModel.findOne({ chargeId: chargeResult.value.chargeId }).lean().exec();
       assert.ok(charge);
       createdCharges.push(charge._id as Types.ObjectId);
+      assert.equal((await createServiceCharge({
+        code: `NOAUTH-${suffix}`.slice(0, 40),
+        name: "Unauthorized synthetic charge",
+        amountMinor: 100,
+        currency: "NGN",
+      }, receptionistActor)).success, false);
+      assert.equal((await updateServiceCharge(chargeResult.value.chargeId, {
+        amountMinor: 6000,
+      }, receptionistActor)).success, false);
+      assert.equal((await listServiceCharges(receptionistActor)).success, true);
+      assert.equal((await listServiceCharges(adminActor)).success, true);
 
       const invoiceResult = await createInvoice({
         patientId: patient.patientId,
         currency: "NGN",
         idempotencyKey: `s9-${suffix}-invoice`,
         items: [{ chargeId: chargeResult.value.chargeId, quantity: 2 }],
-      }, billingActor);
+      }, receptionistActor);
       assert.equal(invoiceResult.success, true);
       if (!invoiceResult.success) throw new Error("Synthetic invoice creation failed.");
       const invoiceDoc = await InvoiceModel.findOne({ invoiceId: invoiceResult.value.invoiceId }).lean().exec();
@@ -113,8 +142,33 @@ test(
       createdInvoices.push(invoiceDoc._id as Types.ObjectId);
       assert.equal(invoiceResult.value.totalMinor, 10000);
       assert.equal(invoiceResult.value.status, "Draft");
+      assert.equal((await createInvoice({
+        patientId: patient.patientId,
+        currency: "NGN",
+        items: [{ chargeId: chargeResult.value.chargeId, quantity: 1 }],
+      }, adminActor)).success, false);
+      const receptionistInvoices = await listInvoices(receptionistActor);
+      const adminInvoices = await listInvoices(adminActor);
+      assert.equal(receptionistInvoices.success, true);
+      assert.equal(adminInvoices.success, true);
+      if (receptionistInvoices.success) {
+        assert.equal(
+          receptionistInvoices.value.find((item) => item.invoiceId === invoiceResult.value.invoiceId)?.outstandingMinor,
+          10000
+        );
+      }
+      if (adminInvoices.success) {
+        assert.equal(
+          adminInvoices.value.some((item) => item.invoiceId === invoiceResult.value.invoiceId),
+          true
+        );
+      }
+      assert.equal((await listPayments(receptionistActor)).success, true);
+      assert.equal((await listPayments(adminActor)).success, true);
+      assert.equal((await getManagementReport({}, receptionistActor)).success, false);
+      assert.equal((await issueInvoice(invoiceResult.value.invoiceId, adminActor)).success, false);
 
-      const issued = await issueInvoice(invoiceResult.value.invoiceId, billingActor);
+      const issued = await issueInvoice(invoiceResult.value.invoiceId, receptionistActor);
       assert.equal(issued.success, true);
       if (!issued.success) throw new Error("Synthetic invoice issuance failed.");
       assert.equal(issued.value.status, "Issued");
@@ -125,12 +179,22 @@ test(
         method: "CASH",
         idempotencyKey: `s9-${suffix}-payment`,
         allocations: [{ invoiceId: invoiceResult.value.invoiceId, amountMinor: 4000 }],
-      }, billingActor);
+      }, receptionistActor);
       assert.equal(paymentResult.success, true);
       if (!paymentResult.success) throw new Error("Synthetic payment recording failed.");
       const paymentDoc = await PaymentModel.findOne({ paymentId: paymentResult.value.paymentId }).lean().exec();
       assert.ok(paymentDoc);
       createdPayments.push(paymentDoc._id as Types.ObjectId);
+      const receptionistHistory = await listPayments(receptionistActor);
+      const adminHistory = await listPayments(adminActor);
+      assert.equal(receptionistHistory.success, true);
+      assert.equal(adminHistory.success, true);
+      if (receptionistHistory.success) {
+        assert.equal(receptionistHistory.value.some((item) => item.paymentId === paymentResult.value.paymentId), true);
+      }
+      if (adminHistory.success) {
+        assert.equal(adminHistory.value.some((item) => item.paymentId === paymentResult.value.paymentId), true);
+      }
 
       const partialInvoice = await InvoiceModel.findOne({ invoiceId: invoiceResult.value.invoiceId }).lean().exec();
       assert.ok(partialInvoice);
@@ -138,9 +202,17 @@ test(
       assert.equal(partialInvoice.paidMinor, 4000);
       assert.equal(partialInvoice.outstandingMinor, 6000);
 
-      const voidPartial = await voidInvoice(invoiceResult.value.invoiceId, billingActor);
+      const voidPartial = await voidInvoice(invoiceResult.value.invoiceId, receptionistActor);
       assert.equal(voidPartial.success, false);
       if (!voidPartial.success) assert.equal(voidPartial.reason, "CONFLICT");
+      assert.equal((await voidInvoice(invoiceResult.value.invoiceId, adminActor)).success, false);
+      assert.equal((await recordPayment({
+        amountMinor: 1,
+        currency: "NGN",
+        method: "CASH",
+        idempotencyKey: `s9-${suffix}-admin-payment`,
+        allocations: [{ invoiceId: invoiceResult.value.invoiceId, amountMinor: 1 }],
+      }, adminActor)).success, false);
 
       const duplicate = await recordPayment({
         amountMinor: 100,
@@ -148,7 +220,7 @@ test(
         method: "CASH",
         idempotencyKey: `s9-${suffix}-payment`,
         allocations: [{ invoiceId: invoiceResult.value.invoiceId, amountMinor: 100 }],
-      }, billingActor);
+      }, receptionistActor);
       assert.equal(duplicate.success, false);
       if (!duplicate.success) assert.equal(duplicate.reason, "CONFLICT");
 
@@ -158,7 +230,7 @@ test(
         method: "BANK_TRANSFER",
         idempotencyKey: `s9-${suffix}-payment-paid`,
         allocations: [{ invoiceId: invoiceResult.value.invoiceId, amountMinor: 6000 }],
-      }, billingActor);
+      }, receptionistActor);
       assert.equal(paidPayment.success, true);
       if (paidPayment.success) {
         const paidDoc = await PaymentModel.findOne({ paymentId: paidPayment.value.paymentId }).lean().exec();
@@ -172,11 +244,11 @@ test(
       assert.equal(paidInvoice.paidMinor, 10000);
       assert.equal(paidInvoice.outstandingMinor, 0);
 
-      const voidPaid = await voidInvoice(invoiceResult.value.invoiceId, billingActor);
+      const voidPaid = await voidInvoice(invoiceResult.value.invoiceId, receptionistActor);
       assert.equal(voidPaid.success, false);
       if (!voidPaid.success) assert.equal(voidPaid.reason, "CONFLICT");
 
-      const report = await getManagementReport({}, billingActor);
+      const report = await getManagementReport({}, adminActor);
       assert.equal(report.success, true);
       if (report.success) {
         assert.equal(report.value.reconciliation.reconciles, true);

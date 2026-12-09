@@ -1,10 +1,12 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useContext, useEffect, useState } from "react";
 import Alert from "@/components/ui/Alert";
 import Button from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { DashboardRoleContext } from "@/components/layout/DashboardRoleContext";
 import { InvoiceResponse, PaymentResponse, ServiceChargeResponse } from "@/types/billing";
+import { UserRole } from "@/types";
 
 interface ApiEnvelope<T> {
   success: boolean;
@@ -28,6 +30,9 @@ async function apiRequest<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export default function BillingConsole() {
+  const role = useContext(DashboardRoleContext);
+  const canConfigureCharges = role === UserRole.ADMIN;
+  const canTransact = role === UserRole.RECEPTIONIST;
   const [charges, setCharges] = useState<ServiceChargeResponse[]>([]);
   const [invoices, setInvoices] = useState<InvoiceResponse[]>([]);
   const [payments, setPayments] = useState<PaymentResponse[]>([]);
@@ -167,21 +172,23 @@ export default function BillingConsole() {
       {notice && <Alert variant="success" title="Success">{notice}</Alert>}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader><CardTitle>Service charge</CardTitle></CardHeader>
-          <CardContent>
-            <form onSubmit={createCharge} className="space-y-3">
-              <label className="block text-sm">Code<input name="code" className={inputClass} required /></label>
-              <label className="block text-sm">Name<input name="name" className={inputClass} required /></label>
-              <label className="block text-sm">Description<textarea name="description" className={inputClass} /></label>
-              <label className="block text-sm">Amount in minor units<input name="amountMinor" type="number" min="1" className={inputClass} required /></label>
-              <label className="block text-sm">Currency<select name="currency" className={inputClass}><option>NGN</option><option>USD</option><option>EUR</option><option>GBP</option></select></label>
-              <Button type="submit" disabled={saving}>Save charge</Button>
-            </form>
-          </CardContent>
-        </Card>
+        {canConfigureCharges && (
+          <Card>
+            <CardHeader><CardTitle>Service charge configuration</CardTitle></CardHeader>
+            <CardContent>
+              <form onSubmit={createCharge} className="space-y-3">
+                <label className="block text-sm">Code<input name="code" className={inputClass} required /></label>
+                <label className="block text-sm">Name<input name="name" className={inputClass} required /></label>
+                <label className="block text-sm">Description<textarea name="description" className={inputClass} /></label>
+                <label className="block text-sm">Amount in minor units<input name="amountMinor" type="number" min="1" className={inputClass} required /></label>
+                <label className="block text-sm">Currency<select name="currency" className={inputClass}><option>NGN</option><option>USD</option><option>EUR</option><option>GBP</option></select></label>
+                <Button type="submit" disabled={saving}>Save charge</Button>
+              </form>
+            </CardContent>
+          </Card>
+        )}
 
-        <Card>
+        {canTransact && <Card>
           <CardHeader><CardTitle>Create invoice</CardTitle></CardHeader>
           <CardContent>
             <form onSubmit={createInvoice} className="space-y-3">
@@ -199,10 +206,10 @@ export default function BillingConsole() {
               <Button type="submit" disabled={saving}>Create Draft invoice</Button>
             </form>
           </CardContent>
-        </Card>
+        </Card>}
       </div>
 
-      <Card>
+      {canTransact && <Card>
         <CardHeader><CardTitle>Record payment</CardTitle></CardHeader>
         <CardContent>
           <form onSubmit={recordPayment} className="grid gap-3 md:grid-cols-2">
@@ -215,7 +222,7 @@ export default function BillingConsole() {
             <div className="md:col-span-2"><Button type="submit" disabled={saving}>Record payment</Button></div>
           </form>
         </CardContent>
-      </Card>
+      </Card>}
 
       <Card>
         <CardHeader><CardTitle>Invoices</CardTitle></CardHeader>
@@ -228,8 +235,8 @@ export default function BillingConsole() {
                     <div><strong>{invoice.invoiceId}</strong> — {invoice.patientName}</div>
                     <span className="text-sm">{invoice.status}: {invoice.outstandingMinor} / {invoice.totalMinor} {invoice.currency}</span>
                   </div>
-                  {invoice.status === "Draft" && <Button type="button" variant="secondary" size="sm" disabled={saving} onClick={() => void transitionInvoice(invoice.invoiceId, "issue")}>Issue</Button>}
-                  {["Draft", "Issued"].includes(invoice.status) && <Button type="button" variant="secondary" size="sm" disabled={saving} onClick={() => void transitionInvoice(invoice.invoiceId, "void")}>Void</Button>}
+                  {canTransact && invoice.status === "Draft" && <Button type="button" variant="secondary" size="sm" disabled={saving} onClick={() => void transitionInvoice(invoice.invoiceId, "issue")}>Issue</Button>}
+                  {canTransact && ["Draft", "Issued"].includes(invoice.status) && <Button type="button" variant="secondary" size="sm" disabled={saving} onClick={() => void transitionInvoice(invoice.invoiceId, "void")}>Void</Button>}
                 </article>
               )}
             </div>

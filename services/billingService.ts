@@ -1,7 +1,7 @@
 import mongoose, { ClientSession, Types } from "mongoose";
 import { nanoid } from "nanoid";
 import { CurrentUser } from "@/lib/currentUser";
-import { isBillingRoleAllowed } from "@/lib/billingPolicy";
+import { BillingOperation, isBillingRoleAllowed } from "@/lib/billingPolicy";
 import { connectToDatabase } from "@/lib/mongodb";
 import InvoiceModel from "@/models/Invoice";
 import PatientModel from "@/models/Patient";
@@ -91,7 +91,7 @@ async function findActor(actor: CurrentUser, session?: ClientSession): Promise<S
   return user;
 }
 
-async function authorize(actor: CurrentUser, operation: "billing.manage" | "billing.read"): Promise<StoredActor | null> {
+async function authorize(actor: CurrentUser, operation: BillingOperation): Promise<StoredActor | null> {
   await connectToDatabase();
   const user = await findActor(actor);
   if (!user || !isBillingRoleAllowed(user.role, operation)) return null;
@@ -119,13 +119,13 @@ function mapCharge(item: {
 }
 
 export async function listServiceCharges(actor: CurrentUser): Promise<BillingResult<ServiceChargeResponse[]>> {
-  if (!(await authorize(actor, "billing.read"))) return fail("FORBIDDEN", "Billing read access is required.");
+  if (!(await authorize(actor, "serviceCharges.read"))) return fail("FORBIDDEN", "Billing read access is required.");
   const items = await ServiceChargeModel.find().sort({ name: 1 }).lean().exec();
   return { success: true, value: items.map((item) => mapCharge(item as never)) };
 }
 
 export async function createServiceCharge(input: unknown, actor: CurrentUser): Promise<BillingResult<ServiceChargeResponse>> {
-  if (!(await authorize(actor, "billing.manage"))) return fail("FORBIDDEN", "Billing clerk access is required.");
+  if (!(await authorize(actor, "serviceCharges.manage"))) return fail("FORBIDDEN", "Administrator access is required.");
   const parsed = ServiceChargeCreateSchema.safeParse(input);
   if (!parsed.success) return fail("VALIDATION", "Service charge details are invalid.");
   try {
@@ -149,7 +149,7 @@ export async function updateServiceCharge(
   input: unknown,
   actor: CurrentUser
 ): Promise<BillingResult<ServiceChargeResponse>> {
-  if (!(await authorize(actor, "billing.manage"))) return fail("FORBIDDEN", "Billing clerk access is required.");
+  if (!(await authorize(actor, "serviceCharges.manage"))) return fail("FORBIDDEN", "Administrator access is required.");
   const parsed = ServiceChargeUpdateSchema.safeParse(input);
   if (!parsed.success) return fail("VALIDATION", "Service charge update is invalid.");
   const updated = await ServiceChargeModel.findOneAndUpdate(
@@ -362,8 +362,8 @@ async function allocatePaymentToInvoice(
 }
 
 export async function createInvoice(input: unknown, actor: CurrentUser): Promise<BillingResult<InvoiceResponse>> {
-  const billingActor = await authorize(actor, "billing.manage");
-  if (!billingActor) return fail("FORBIDDEN", "Billing clerk access is required.");
+  const billingActor = await authorize(actor, "invoices.create");
+  if (!billingActor) return fail("FORBIDDEN", "Receptionist billing access is required.");
   const parsed = InvoiceCreateSchema.safeParse(input);
   if (!parsed.success) return fail("VALIDATION", "Invoice details are invalid.");
 
@@ -447,13 +447,13 @@ export async function createInvoice(input: unknown, actor: CurrentUser): Promise
 }
 
 export async function listInvoices(actor: CurrentUser): Promise<BillingResult<InvoiceResponse[]>> {
-  if (!(await authorize(actor, "billing.read"))) return fail("FORBIDDEN", "Billing read access is required.");
+  if (!(await authorize(actor, "invoices.read"))) return fail("FORBIDDEN", "Billing read access is required.");
   const items = await InvoiceModel.find().sort({ createdAt: -1 }).lean<StoredInvoice[]>().exec();
   return { success: true, value: items.map(mapInvoice) };
 }
 
 export async function getInvoice(invoiceId: string, actor: CurrentUser): Promise<BillingResult<InvoiceResponse>> {
-  if (!(await authorize(actor, "billing.read"))) return fail("FORBIDDEN", "Billing read access is required.");
+  if (!(await authorize(actor, "invoices.read"))) return fail("FORBIDDEN", "Billing read access is required.");
   const invoice = await InvoiceModel.findOne({ invoiceId }).lean<StoredInvoice>().exec();
   if (!invoice) return fail("NOT_FOUND", "Invoice was not found.");
   return { success: true, value: mapInvoice(invoice) };
@@ -464,8 +464,9 @@ async function transitionInvoice(
   actor: CurrentUser,
   target: "ISSUE" | "VOID"
 ): Promise<BillingResult<InvoiceResponse>> {
-  const billingActor = await authorize(actor, "billing.manage");
-  if (!billingActor) return fail("FORBIDDEN", "Billing clerk access is required.");
+  const operation = target === "ISSUE" ? "invoices.issue" : "invoices.void";
+  const billingActor = await authorize(actor, operation);
+  if (!billingActor) return fail("FORBIDDEN", "Receptionist billing access is required.");
   const session = await mongoose.startSession();
   try {
     let response: BillingResult<InvoiceResponse>;
@@ -545,8 +546,8 @@ export async function voidInvoice(invoiceId: string, actor: CurrentUser): Promis
 }
 
 export async function recordPayment(input: unknown, actor: CurrentUser): Promise<BillingResult<PaymentResponse>> {
-  const billingActor = await authorize(actor, "billing.manage");
-  if (!billingActor) return fail("FORBIDDEN", "Billing clerk access is required.");
+  const billingActor = await authorize(actor, "payments.record");
+  if (!billingActor) return fail("FORBIDDEN", "Receptionist billing access is required.");
   const parsed = PaymentCreateSchema.safeParse(input);
   if (!parsed.success) return fail("VALIDATION", "Payment details are invalid.");
   const allocationError = validatePaymentAllocations(
@@ -628,7 +629,7 @@ export async function recordPayment(input: unknown, actor: CurrentUser): Promise
 }
 
 export async function listPayments(actor: CurrentUser): Promise<BillingResult<PaymentResponse[]>> {
-  if (!(await authorize(actor, "billing.read"))) return fail("FORBIDDEN", "Billing read access is required.");
+  if (!(await authorize(actor, "payments.read"))) return fail("FORBIDDEN", "Billing read access is required.");
   const items = await PaymentModel.find().sort({ receivedAt: -1 }).lean().exec();
   return {
     success: true,

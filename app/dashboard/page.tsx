@@ -48,7 +48,6 @@ const ROLE_GREETINGS: Record<UserRole, string> = {
   [UserRole.RECEPTIONIST]: "Welcome back, Receptionist",
   [UserRole.PHARMACIST]: "Welcome back, Pharmacist",
   [UserRole.LABORATORY_TECHNICIAN]: "Welcome to the Laboratory",
-  [UserRole.BILLING_CLERK]: "Welcome back, Billing Clerk",
 };
 
 const ROLE_SUBTITLES: Record<UserRole, string> = {
@@ -62,8 +61,6 @@ const ROLE_SUBTITLES: Record<UserRole, string> = {
     "Manage the medicine catalogue, stock, and completed prescriptions.",
   [UserRole.LABORATORY_TECHNICIAN]:
     "Manage laboratory tests, samples, and recorded results.",
-  [UserRole.BILLING_CLERK]:
-    "Manage service charges, invoices, payments, and financial reports.",
 };
 
 const QUICK_LINKS: QuickLink[] = [

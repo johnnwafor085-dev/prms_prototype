@@ -20,7 +20,6 @@ export enum UserRole {
   RECEPTIONIST = "RECEPTIONIST",
   PHARMACIST   = "PHARMACIST",
   LABORATORY_TECHNICIAN = "LABORATORY_TECHNICIAN",
-  BILLING_CLERK = "BILLING_CLERK",
 }
 
 // ─── User ─────────────────────────────────────────────────────────────────────

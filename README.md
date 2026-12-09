@@ -388,13 +388,22 @@ JSON file under `metrics/raw`.
 Sprint 9 consolidates the former Sprint 10 billing/payment scope and Sprint 11
 reporting scope. No separate Sprint 10 or Sprint 11 planning documents were
 present in this repository, so the following are the documented Sprint 9
-assumptions:
+role and implementation decisions:
 
-- A dedicated `BILLING_CLERK` role manages service charges, invoices, and
-  manually recorded payments.
-- `ADMIN` has read-only billing and management-report access. The existing
-  `DOCTOR`, `RECEPTIONIST`, `PHARMACIST`, and `LABORATORY_TECHNICIAN` roles
-  do not receive financial mutation or financial-report access.
+- The supported roles remain `ADMIN`, `DOCTOR`, `RECEPTIONIST`, `PHARMACIST`,
+  and `LABORATORY_TECHNICIAN`. `RECEPTIONIST` handles routine invoice creation,
+  issuance, void requests subject to invoice lifecycle rules, payment recording,
+  and payment allocation. Receptionists may view service charges, invoices,
+  payment history, and balances, but cannot change service-charge configuration
+  or access management reports.
+- `ADMIN` has read-only access to invoices, payments, balances, and reports,
+  and is the only role that can manage service-charge configuration.
+  Administrators cannot create, issue, void, or record financial transactions
+  through the routine billing workflow. The `DOCTOR`, `PHARMACIST`, and
+  `LABORATORY_TECHNICIAN` roles have no billing or reporting access.
+- Existing accounts are not automatically reassigned. Any persisted account
+  with an unrecognized role requires an explicitly authorized data review;
+  it must not be silently promoted to another role.
 - Amounts are stored as integer minor units with an explicit ISO-style
   currency value. This project does not invent service-charge prices.
 - Payment recording is manual. No external payment gateway is used.
@@ -403,11 +412,11 @@ assumptions:
 
 Billing collections preserve server-calculated invoice totals and append-only
 invoice history. Invoice lifecycle is `Draft -> Issued -> Partially Paid ->
-Paid`; `Draft`, `Issued`, and `Partially Paid` invoices may be voided, while
-Paid, partially paid, and already voided invoices cannot be voided. This
-preserves any existing payment history and prevents inconsistent balances.
-Payment allocations are transactionally applied to invoice balances. A required idempotency key prevents accidental
-duplicate payment use.
+Paid`; only Draft or unpaid Issued invoices may be voided. Partially paid,
+Paid, and already voided invoices cannot be voided, preserving payment history
+and preventing inconsistent balances. Payment allocations are transactionally
+applied to invoice balances. Required idempotency keys prevent duplicate
+payment use.
 
 Endpoints:
 

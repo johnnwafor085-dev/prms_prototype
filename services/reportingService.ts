@@ -1,5 +1,5 @@
 import { CurrentUser } from "@/lib/currentUser";
-import { isBillingRoleAllowed } from "@/lib/billingPolicy";
+import { BillingOperation, isBillingRoleAllowed } from "@/lib/billingPolicy";
 import { connectToDatabase } from "@/lib/mongodb";
 import AppointmentModel from "@/models/Appointment";
 import DispenseModel from "@/models/Dispense";
@@ -23,16 +23,14 @@ function failure(reason: ReportingFailureReason, message: string): ReportingFail
   return { success: false, reason, message };
 }
 
-async function authorizeReport(actor: CurrentUser, financialOnly: boolean): Promise<boolean> {
+async function authorizeReport(actor: CurrentUser, operation: BillingOperation): Promise<boolean> {
   await connectToDatabase();
-  if (!["ADMIN", "BILLING_CLERK"].includes(actor.role)) return false;
   const user = await UserModel.findById(actor.userId)
     .select("_id role isActive")
     .lean<{ role: UserRole; isActive?: boolean }>()
     .exec();
   if (!user || user.isActive === false || user.role !== actor.role) return false;
-  if (financialOnly) return isBillingRoleAllowed(user.role, "reports.financial");
-  return isBillingRoleAllowed(user.role, "reports.operational");
+  return isBillingRoleAllowed(user.role, operation);
 }
 
 function sumByCurrency(items: Array<{ currency: string; amountMinor: number }>): Record<string, number> {
@@ -148,8 +146,8 @@ export async function getManagementReport(
   const category = parsed.data.category;
   const requestedOperational = category !== "financial";
   const requestedFinancial = category === "financial" || category === undefined;
-  const canReadOperational = requestedOperational && await authorizeReport(actor, false);
-  const canReadFinancial = requestedFinancial && await authorizeReport(actor, true);
+  const canReadOperational = requestedOperational && await authorizeReport(actor, "reports.operational");
+  const canReadFinancial = requestedFinancial && await authorizeReport(actor, "reports.financial");
   if (!canReadOperational && !canReadFinancial) {
     return failure("FORBIDDEN", "Report access is required.");
   }

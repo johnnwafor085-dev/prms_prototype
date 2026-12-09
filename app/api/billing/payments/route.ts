@@ -8,7 +8,7 @@ import { listPayments, recordPayment } from "@/services/billingService";
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const auth = await authenticateBillingRequest(request);
   if (!auth.authorized) return auth.response;
-  const denied = requireBillingRole(auth.actor, [UserRole.ADMIN, UserRole.BILLING_CLERK]);
+  const denied = requireBillingRole(auth.actor, [UserRole.ADMIN, UserRole.RECEPTIONIST]);
   if (denied) return denied;
   try {
     const result = await listPayments(auth.actor);
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const auth = await authenticateBillingRequest(request);
   if (!auth.authorized) return auth.response;
-  const denied = requireBillingRole(auth.actor, [UserRole.BILLING_CLERK]);
+  const denied = requireBillingRole(auth.actor, [UserRole.RECEPTIONIST]);
   if (denied) return denied;
   const body = await readSprint8Body(request);
   if (!body.success) return body.response;

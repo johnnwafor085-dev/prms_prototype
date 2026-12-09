@@ -11,7 +11,7 @@ export async function PATCH(
 ): Promise<NextResponse> {
   const auth = await authenticateBillingRequest(request);
   if (!auth.authorized) return auth.response;
-  const denied = requireBillingRole(auth.actor, [UserRole.BILLING_CLERK]);
+  const denied = requireBillingRole(auth.actor, [UserRole.ADMIN]);
   if (denied) return denied;
   const body = await readSprint8Body(request);
   if (!body.success) return body.response;
