@@ -21,6 +21,8 @@
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
     "bcryptjs": "^3.0.3",
     "gsap": "^3.15.1",
     "jose": "^6.2.3",

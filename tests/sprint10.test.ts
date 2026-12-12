@@ -4,12 +4,68 @@ import { NextRequest } from "next/server";
 import { POST as loginRoute } from "../app/api/auth/login/route";
 import { assertJwtSecretStrength } from "../lib/jwt";
 import { validateMongoUri } from "../lib/mongodb";
+import {
+  createRateLimitService,
+  getClientIp,
+  getRateLimitHeaders,
+  RATE_LIMIT_POLICIES,
+  RateLimitInstances,
+  validateRateLimitConfiguration,
+} from "../lib/rateLimit";
 import { hasTrustedRequestOrigin } from "../lib/requestOrigin";
-import { proxy } from "../proxy";
+import { createProxy } from "../proxy";
 import { getSeedConfiguration } from "../scripts/seedConfiguration";
 import { buildManagementReportResponse } from "../services/reportingService";
 import { LoginRequestSchema } from "../types/auth";
 import { PROTECTED_ROUTES } from "../utils/constants";
+import { UserRole } from "../types";
+
+function createCountingRateLimiters(): RateLimitInstances {
+  const counts = new Map<string, number>();
+  const instance = (policy: keyof typeof RATE_LIMIT_POLICIES) => ({
+    limit: async (identifier: string) => {
+      const key = `${policy}:${identifier}`;
+      const count = (counts.get(key) ?? 0) + 1;
+      counts.set(key, count);
+      const limit = RATE_LIMIT_POLICIES[policy].limit;
+      return {
+        success: count <= limit,
+        limit,
+        remaining: Math.max(0, limit - count),
+        reset: Date.now() + 60_000,
+      };
+    },
+  });
+  return {
+    login: instance("login"),
+    authenticatedApi: instance("authenticatedApi"),
+    generalApi: instance("generalApi"),
+  };
+}
+
+function testProxy(overrides: Parameters<typeof createProxy>[0] = {}) {
+  const rateLimiters = createCountingRateLimiters();
+  return {
+    proxy: createProxy({
+      rateLimit: createRateLimitService(rateLimiters),
+      getClientIp: (request) => getClientIp(request, {
+        production: false,
+        netlify: false,
+      }),
+      ...overrides,
+    }),
+  };
+}
+
+function loginRequest(ip = "203.0.113.10"): NextRequest {
+  return new NextRequest("https://prms.example.test/api/auth/login", {
+    method: "POST",
+    headers: {
+      origin: "https://prms.example.test",
+      "x-forwarded-for": ip,
+    },
+  });
+}
 
 test("Sprint 10 login contract rejects malformed, oversized, and unknown input", () => {
   assert.equal(LoginRequestSchema.safeParse({
@@ -75,33 +131,217 @@ test("Sprint 10 origin policy accepts only the configured request origin", () =>
 });
 
 test("Sprint 10 Proxy blocks cross-origin mutations and protects clinical APIs", async () => {
-  const originalOrigin = process.env.APP_ORIGIN;
-  process.env.APP_ORIGIN = "https://prms.example.test";
-  try {
-    const rejected = await proxy(new NextRequest("https://prms.example.test/api/auth/login", {
-      method: "POST",
-      headers: { origin: "https://attacker.example.test" },
-    }));
-    assert.equal(rejected.status, 403);
+  let rateLimitCalls = 0;
+  const { proxy } = testProxy({
+    rateLimit: async () => {
+      rateLimitCalls += 1;
+      return { success: true, limit: 300, remaining: 299, reset: Date.now() + 60_000 };
+    },
+  });
+  const rejected = await proxy(new NextRequest("https://prms.example.test/api/auth/login", {
+    method: "POST",
+    headers: {
+      origin: "https://attacker.example.test",
+      "x-forwarded-for": "203.0.113.10",
+    },
+  }));
+  assert.equal(rejected.status, 403);
+  assert.equal(rateLimitCalls, 0);
 
-    const accepted = await proxy(new NextRequest("https://prms.example.test/api/auth/login", {
-      method: "POST",
-      headers: { origin: "https://prms.example.test" },
-    }));
-    assert.equal(accepted.status, 200);
+  const accepted = await proxy(loginRequest());
+  assert.equal(accepted.status, 200);
 
-    const protectedRoute = await proxy(new NextRequest(
-      "https://prms.example.test/api/clinical-encounters"
-    ));
-    assert.equal(protectedRoute.status, 307);
-    assert.equal(
-      protectedRoute.headers.get("location"),
-      "https://prms.example.test/login"
-    );
-  } finally {
-    if (originalOrigin === undefined) delete process.env.APP_ORIGIN;
-    else process.env.APP_ORIGIN = originalOrigin;
+  const protectedRoute = await proxy(new NextRequest(
+    "https://prms.example.test/api/clinical-encounters"
+  ));
+  assert.equal(protectedRoute.status, 307);
+  assert.equal(
+    protectedRoute.headers.get("location"),
+    "https://prms.example.test/login"
+  );
+});
+
+test("Sprint 10 rate-limit policies use the configured sliding-window thresholds", () => {
+  assert.deepEqual(RATE_LIMIT_POLICIES, {
+    login: { limit: 5, window: "15 m" },
+    authenticatedApi: { limit: 120, window: "1 m" },
+    generalApi: { limit: 300, window: "1 m" },
+  });
+  assert.equal(validateRateLimitConfiguration({
+    UPSTASH_REDIS_REST_URL: "https://redis.example.test",
+    UPSTASH_REDIS_REST_TOKEN: "synthetic-token",
+  }, true), true);
+  assert.throws(() => validateRateLimitConfiguration({}, true), /configuration/);
+  assert.equal(validateRateLimitConfiguration({}, false), false);
+});
+
+test("Sprint 10 client IP extraction trusts Netlify IP only on Netlify", () => {
+  const netlifyRequest = new Request("https://prms.example.test/api/patients", {
+    headers: { "x-nf-client-connection-ip": "198.51.100.24" },
+  });
+  assert.equal(getClientIp(netlifyRequest, { production: true, netlify: true }), "198.51.100.24");
+  assert.equal(getClientIp(new Request(netlifyRequest.url, {
+    headers: { "x-forwarded-for": "198.51.100.24" },
+  }), { production: true, netlify: true }), null);
+  assert.equal(getClientIp(new Request(netlifyRequest.url, {
+    headers: {
+      "x-nf-client-connection-ip": "not-an-ip",
+      "x-forwarded-for": "198.51.100.24",
+    },
+  }), { production: true, netlify: true }), null);
+  assert.equal(getClientIp(netlifyRequest, { production: true, netlify: false }), null);
+  assert.equal(getClientIp(new Request(netlifyRequest.url, {
+    headers: { "x-forwarded-for": "192.0.2.10, 10.0.0.1" },
+  }), { production: false, netlify: false }), "192.0.2.10");
+});
+
+test("Sprint 10 rate limiters enforce login and keep client-IP buckets independent", async () => {
+  const limiter = createRateLimitService(createCountingRateLimiters());
+  const loginIpA = Array.from({ length: 5 }, () => limiter("login", "203.0.113.1"));
+  const allowed = await Promise.all(loginIpA);
+  assert.equal(allowed.every((result) => result.success), true);
+  assert.equal((await limiter("login", "203.0.113.1")).success, false);
+  assert.equal((await limiter("login", "203.0.113.2")).success, true);
+
+  const generalIpA = Array.from({ length: 300 }, () => limiter("generalApi", "203.0.113.1"));
+  assert.equal((await Promise.all(generalIpA)).every((result) => result.success), true);
+  assert.equal((await limiter("generalApi", "203.0.113.1")).success, false);
+  assert.equal((await limiter("generalApi", "203.0.113.2")).success, true);
+});
+
+test("Sprint 10 general API policy applies once per request and separates client IPs", async () => {
+  const { proxy } = testProxy();
+  const apiRequest = (ip: string) => new NextRequest(
+    "https://prms.example.test/api/public-status",
+    { headers: { "x-forwarded-for": ip } }
+  );
+  for (let attempt = 0; attempt < 300; attempt += 1) {
+    assert.equal((await proxy(apiRequest("203.0.113.30"))).status, 200);
   }
+  assert.equal((await proxy(apiRequest("203.0.113.30"))).status, 429);
+  assert.equal((await proxy(apiRequest("203.0.113.31"))).status, 200);
+});
+
+test("Sprint 10 proxy applies and enforces the login IP policy before handlers", async () => {
+  const { proxy } = testProxy();
+  const responses: Response[] = [];
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    responses.push(await proxy(loginRequest()));
+  }
+  assert.equal(responses.every((response) => response.status === 200), true);
+  const denied = await proxy(loginRequest());
+  assert.equal(denied.status, 429);
+  assert.equal((await denied.json()).success, false);
+});
+
+test("Sprint 10 authenticated API limits by verified user ID and preserves the general IP limit", async () => {
+  const verifiedUser = (userId: string) => ({
+    valid: true as const,
+    payload: {
+      userId,
+      email: `${userId}@example.test`,
+      role: UserRole.DOCTOR,
+    },
+  });
+  const { proxy } = testProxy({
+    verifyToken: async (token) => verifiedUser(token === "token-b"
+      ? "bbbbbbbbbbbbbbbbbbbbbbbb"
+      : "aaaaaaaaaaaaaaaaaaaaaaaa"),
+  });
+  const authenticatedRequest = (token = "token-a") => new NextRequest(
+    "https://prms.example.test/api/patients",
+    { headers: { cookie: `prms_token=${token}`, "x-forwarded-for": "203.0.113.55" } }
+  );
+
+  for (let attempt = 0; attempt < 120; attempt += 1) {
+    assert.equal((await proxy(authenticatedRequest())).status, 200);
+  }
+  assert.equal((await proxy(authenticatedRequest())).status, 429);
+  assert.equal((await proxy(authenticatedRequest("token-b"))).status, 200);
+});
+
+test("Sprint 10 429 responses include accurate standard rate-limit headers", async () => {
+  const reset = Date.now() + 4_500;
+  const { proxy } = testProxy({
+    rateLimit: async (policy) => policy === "login"
+      ? { success: false, limit: 5, remaining: 0, reset }
+      : { success: true, limit: 300, remaining: 299, reset },
+  });
+  const response = await proxy(loginRequest());
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get("Retry-After"), "5");
+  assert.equal(response.headers.get("X-RateLimit-Limit"), "5");
+  assert.equal(response.headers.get("X-RateLimit-Remaining"), "0");
+  assert.equal(response.headers.get("X-RateLimit-Reset"), String(reset));
+  assert.equal(getRateLimitHeaders({
+    limit: 7,
+    remaining: -1,
+    reset: 10_000,
+  }, 8_500).get("Retry-After"), "2");
+});
+
+test("Sprint 10 Redis failures and missing trusted production IP fail closed", async () => {
+  const { proxy } = testProxy({
+    rateLimit: async () => {
+      throw new Error("synthetic Redis failure");
+    },
+  });
+  const originalError = console.error;
+  const logged: unknown[][] = [];
+  console.error = (...args: unknown[]) => logged.push(args);
+  try {
+    const unavailable = await proxy(loginRequest());
+    assert.equal(unavailable.status, 503);
+    assert.deepEqual(await unavailable.json(), {
+      success: false,
+      message: "Rate-limit enforcement is unavailable.",
+      data: null,
+    });
+    assert.deepEqual(logged[0], [
+      "[rate-limit] enforcement unavailable",
+      { policy: "login" },
+    ]);
+  } finally {
+    console.error = originalError;
+  }
+
+  const missingIpProxy = createProxy({
+    rateLimit: async () => {
+      throw new Error("must not be called");
+    },
+    getClientIp: () => null,
+  });
+  const previousError = console.error;
+  console.error = () => undefined;
+  try {
+    const noIp = await missingIpProxy(loginRequest());
+    assert.equal(noIp.status, 503);
+  } finally {
+    console.error = previousError;
+  }
+});
+
+test("Sprint 10 dashboard navigation bypasses API rate limits", async () => {
+  let calls = 0;
+  const { proxy } = testProxy({
+    rateLimit: async () => {
+      calls += 1;
+      return { success: true, limit: 1, remaining: 0, reset: Date.now() + 60_000 };
+    },
+  });
+  const response = await proxy(new NextRequest("https://prms.example.test/dashboard"));
+  assert.equal(response.status, 307);
+  assert.equal(calls, 0);
+});
+
+test("Sprint 10 unauthenticated protected APIs retain their login redirect", async () => {
+  const { proxy } = testProxy();
+  const response = await proxy(new NextRequest(
+    "https://prms.example.test/api/patients",
+    { headers: { "x-forwarded-for": "192.0.2.7" } }
+  ));
+  assert.equal(response.status, 307);
+  assert.equal(response.headers.get("location"), "https://prms.example.test/login");
 });
 
 test("Sprint 10 JWT production secret policy requires at least 32 bytes", () => {
