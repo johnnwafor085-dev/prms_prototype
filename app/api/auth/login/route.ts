@@ -46,6 +46,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { login }                     from "@/services/authService";
 import { successResponse, errorResponse, isMalformedJsonError } from "@/utils/apiResponse";
 import { AUTH_COOKIE_NAME }          from "@/utils/constants";
+import { AUTH_COOKIE_OPTIONS } from "@/lib/authCookie";
 import { PublicUser }                from "@/types";
 import { LoginRequestSchema } from "@/types/auth";
 
@@ -56,14 +57,6 @@ import { LoginRequestSchema } from "@/types/auth";
  * Centralising them here means security decisions are visible
  * and auditable at a glance — not buried inside handler logic.
  */
-const COOKIE_CONFIG = {
-  httpOnly: true,     // Inaccessible to client-side JavaScript — prevents XSS theft
-  secure:   process.env.NODE_ENV === "production", // HTTPS only in production
-  sameSite: "lax",   // Additional browser-side protection alongside Proxy Origin validation
-  maxAge:   8 * 60 * 60, // 8 hours in seconds — matches JWT expiry in lib/jwt.ts
-  path:     "/",         // Cookie is sent with every request to this domain
-} as const;
-
 // ─── Response Type ────────────────────────────────────────────────────────────
 
 /** Shape of the data returned in a successful login response. */
@@ -115,7 +108,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     // Set the JWT as an HttpOnly cookie.
     // The token never appears in the response body — only in the cookie.
-    response.cookies.set(AUTH_COOKIE_NAME, result.token, COOKIE_CONFIG);
+    response.cookies.set(AUTH_COOKIE_NAME, result.token, AUTH_COOKIE_OPTIONS);
 
     return response;
 

@@ -8,6 +8,11 @@
 
 import type { Metadata } from "next";
 import LoginForm from "@/components/forms/LoginForm";
+import DemoRoleLogin from "@/components/forms/DemoRoleLogin";
+import DemoWarningBanner from "@/components/layout/DemoWarningBanner";
+import { isDemoMode } from "@/lib/demoMode";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Sign In — PRMS",
@@ -33,7 +38,10 @@ const CLINICAL_CAPABILITIES = [
 ];
 
 export default function LoginPage() {
+  const demoMode = isDemoMode();
   return (
+    <>
+    {demoMode && <DemoWarningBanner />}
     <main className="grid min-h-screen bg-slate-50 lg:grid-cols-12">
       {/* Left Brand & Context Panel (Desktop) */}
       <section
@@ -161,6 +169,7 @@ export default function LoginPage() {
             </div>
 
             <LoginForm />
+            {demoMode && <DemoRoleLogin />}
           </div>
 
           <p className="mt-6 text-center text-xs text-slate-500">
@@ -170,5 +179,6 @@ export default function LoginPage() {
         </div>
       </section>
     </main>
+    </>
   );
 }

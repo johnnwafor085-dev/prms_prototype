@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --env-file=.env.local --test tests/sprint5.test.ts tests/sprint6.test.ts tests/sprint7.test.ts tests/sprint8.test.ts tests/sprint9.test.ts tests/sprint10.test.ts",
+    "test": "tsx --env-file=.env.local --test tests/sprint5.test.ts tests/sprint6.test.ts tests/sprint7.test.ts tests/sprint8.test.ts tests/sprint9.test.ts tests/sprint10.test.ts tests/demoMode.test.ts tests/demoRouteBypass.test.ts tests/demoReset.integration.test.ts",
+    "test:demo": "tsx --env-file=.env.local --test tests/demoMode.test.ts tests/demoRouteBypass.test.ts tests/demoReset.integration.test.ts",
     "test:sprint10": "tsx --env-file=.env.local --test tests/sprint10.test.ts",
     "test:sprint6": "tsx --env-file=.env.local --test tests/sprint6.test.ts",
     "test:sprint6:integration": "tsx --env-file=.env.local --test tests/sprint6.integration.test.ts",
@@ -17,7 +18,8 @@
     "test:sprint8:integration": "tsx --env-file=.env.local --test tests/sprint8.integration.test.ts",
     "test:sprint9": "tsx --env-file=.env.local --test tests/sprint9.test.ts",
     "test:sprint9:integration": "tsx --env-file=.env.local --test tests/sprint9.integration.test.ts",
-    "migrate:clinical-encounter-revisions": "tsx scripts/migrateClinicalEncounterRevision.ts"
+    "migrate:clinical-encounter-revisions": "tsx scripts/migrateClinicalEncounterRevision.ts",
+    "demo:reset": "tsx --env-file=.env.local scripts/resetDemoDatabase.ts"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

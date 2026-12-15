@@ -13,6 +13,7 @@ import { AUTH_COOKIE_NAME } from "@/utils/constants";
 import DashboardShell from "@/components/layout/DashboardShell";
 import { getCurrentUser } from "@/lib/currentUser";
 import { redirect } from "next/navigation";
+import { isDemoMode } from "@/lib/demoMode";
 
 export default async function DashboardLayout({
   children,
@@ -29,7 +30,7 @@ export default async function DashboardLayout({
   const userEmail = user.email;
 
   return (
-    <DashboardShell userRole={userRole} userEmail={userEmail}>
+    <DashboardShell userRole={userRole} userEmail={userEmail} demoMode={isDemoMode()}>
       {children}
     </DashboardShell>
   );

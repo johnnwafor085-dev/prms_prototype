@@ -73,6 +73,10 @@ import { PersistedPatient } from "@/types/patient";
 import { isAllowedPatientStatusTransition } from "@/utils/patientStatus";
 import { UserRole } from "@/types";
 import { isPatientUpdateAuthorized } from "@/lib/patientAuthorization";
+import {
+  demoBlockedMessage,
+  isDemoBlockedOperation,
+} from "@/lib/demoMode";
 // ─── Result Types ─────────────────────────────────────────────────────────────
 
 /**
@@ -843,6 +847,13 @@ export async function deletePatient(
   patientId: string,
   store: PatientDeleteStore = mongoPatientDeleteStore
 ): Promise<PatientDeleteResult> {
+  if (isDemoBlockedOperation("delete")) {
+    return {
+      success: false,
+      reason: "FORBIDDEN",
+      message: demoBlockedMessage("delete"),
+    };
+  }
 
   if (!patientId?.trim()) {
     return { success: false, reason: "NOT_FOUND", message: "Patient ID is required." };

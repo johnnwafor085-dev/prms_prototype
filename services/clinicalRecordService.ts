@@ -62,7 +62,6 @@ export interface StoredAuthorship {
   createdAt: Date | string;
   updatedAt: Date | string;
 }
-
 export interface StoredDiagnosis extends StoredAuthorship {
   diagnosisId: string;
   description: string;
@@ -1111,7 +1110,6 @@ export function addDiagnosis(
     }
   );
 }
-
 export function updateDiagnosis(
   encounterId: string,
   diagnosisId: string,

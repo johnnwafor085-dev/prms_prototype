@@ -38,8 +38,10 @@ function createCountingRateLimiters(): RateLimitInstances {
   });
   return {
     login: instance("login"),
+    demoLogin: instance("demoLogin"),
     authenticatedApi: instance("authenticatedApi"),
     generalApi: instance("generalApi"),
+    demoMutation: instance("demoMutation"),
   };
 }
 
@@ -164,8 +166,10 @@ test("Sprint 10 Proxy blocks cross-origin mutations and protects clinical APIs",
 test("Sprint 10 rate-limit policies use the configured sliding-window thresholds", () => {
   assert.deepEqual(RATE_LIMIT_POLICIES, {
     login: { limit: 5, window: "15 m" },
+    demoLogin: { limit: 20, window: "15 m" },
     authenticatedApi: { limit: 120, window: "1 m" },
     generalApi: { limit: 300, window: "1 m" },
+    demoMutation: { limit: 60, window: "1 m" },
   });
   assert.equal(validateRateLimitConfiguration({
     UPSTASH_REDIS_REST_URL: "https://redis.example.test",

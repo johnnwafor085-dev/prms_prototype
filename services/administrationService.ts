@@ -23,6 +23,10 @@ import {
   StaffUpdateInput,
   StaffUpdateSchema,
 } from "@/types/staff";
+import {
+  demoBlockedMessage,
+  isDemoBlockedOperation,
+} from "@/lib/demoMode";
 
 export type AdministrationFailureReason =
   | "VALIDATION"
@@ -212,6 +216,9 @@ export async function createStaff(
   input: unknown,
   actor: CurrentUser
 ): Promise<AdministrationResult<StaffProfileResponse>> {
+  if (isDemoBlockedOperation("staff")) {
+    return failure("FORBIDDEN", demoBlockedMessage("staff"));
+  }
   if (!(await authorizeAdmin(actor))) return failure("FORBIDDEN", "Administrator access is required.");
   const parsed = StaffCreateSchema.safeParse(input);
   if (!parsed.success) return failure("VALIDATION", "Staff details are invalid.");
@@ -291,6 +298,9 @@ export async function updateStaff(
   input: unknown,
   actor: CurrentUser
 ): Promise<AdministrationResult<StaffProfileResponse>> {
+  if (isDemoBlockedOperation("staff")) {
+    return failure("FORBIDDEN", demoBlockedMessage("staff"));
+  }
   if (!(await authorizeAdmin(actor))) return failure("FORBIDDEN", "Administrator access is required.");
   const parsed = StaffUpdateSchema.safeParse(input);
   if (!parsed.success) return failure("VALIDATION", "Staff details are invalid.");
@@ -342,6 +352,9 @@ export async function createStaffAccount(
   input: unknown,
   actor: CurrentUser
 ): Promise<AdministrationResult<StaffProfileResponse>> {
+  if (isDemoBlockedOperation("account")) {
+    return failure("FORBIDDEN", demoBlockedMessage("account"));
+  }
   if (!(await authorizeAdmin(actor))) return failure("FORBIDDEN", "Administrator access is required.");
   const parsed = UserAccountCreateSchema.safeParse(input);
   if (!parsed.success) return failure("VALIDATION", "Account details are invalid.");
@@ -395,6 +408,9 @@ export async function updateStaffAccount(
   input: unknown,
   actor: CurrentUser
 ): Promise<AdministrationResult<StaffProfileResponse>> {
+  if (isDemoBlockedOperation("account")) {
+    return failure("FORBIDDEN", demoBlockedMessage("account"));
+  }
   if (!(await authorizeAdmin(actor))) return failure("FORBIDDEN", "Administrator access is required.");
   const parsed = AccountUpdateSchema.safeParse(input);
   if (!parsed.success) return failure("VALIDATION", "Account changes are invalid.");

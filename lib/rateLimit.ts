@@ -1,12 +1,15 @@
 import { createHash } from "node:crypto";
 import { isIP } from "node:net";
 import { Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis";
+import type { Redis } from "@upstash/redis";
+import { redis } from "@/lib/redis";
 
 export const RATE_LIMIT_POLICIES = {
   login: { limit: 5, window: "15 m" },
+  demoLogin: { limit: 20, window: "15 m" },
   authenticatedApi: { limit: 120, window: "1 m" },
   generalApi: { limit: 300, window: "1 m" },
+  demoMutation: { limit: 60, window: "1 m" },
 } as const;
 
 export type RateLimitPolicy = keyof typeof RATE_LIMIT_POLICIES;
@@ -78,9 +81,6 @@ export function getClientIp(
   return validIp(forwardedIp ?? null) ?? "127.0.0.1";
 }
 
-const hasUpstashConfiguration = validateRateLimitConfiguration(process.env, false);
-const redis = hasUpstashConfiguration ? Redis.fromEnv() : null;
-
 function createUpstashLimiters(client: Redis): RateLimitInstances {
   return {
     login: new Ratelimit({
@@ -90,6 +90,15 @@ function createUpstashLimiters(client: Redis): RateLimitInstances {
         RATE_LIMIT_POLICIES.login.window
       ),
       prefix: "prms:rate-limit:login",
+      ephemeralCache: false,
+    }),
+    demoLogin: new Ratelimit({
+      redis: client,
+      limiter: Ratelimit.slidingWindow(
+        RATE_LIMIT_POLICIES.demoLogin.limit,
+        RATE_LIMIT_POLICIES.demoLogin.window
+      ),
+      prefix: "prms:rate-limit:demo-login",
       ephemeralCache: false,
     }),
     authenticatedApi: new Ratelimit({
@@ -110,6 +119,15 @@ function createUpstashLimiters(client: Redis): RateLimitInstances {
       prefix: "prms:rate-limit:general-api",
       ephemeralCache: false,
     }),
+    demoMutation: new Ratelimit({
+      redis: client,
+      limiter: Ratelimit.slidingWindow(
+        RATE_LIMIT_POLICIES.demoMutation.limit,
+        RATE_LIMIT_POLICIES.demoMutation.window
+      ),
+      prefix: "prms:rate-limit:demo-mutation",
+      ephemeralCache: false,
+    }),
   };
 }
 
@@ -125,6 +143,46 @@ export async function checkRateLimit(
   validateRateLimitConfiguration(process.env, process.env.NODE_ENV === "production");
   if (!configuredRateLimit) throw new RateLimitConfigurationError();
   return configuredRateLimit(policy, identifier);
+}
+
+const DEMO_RESET_LOCK_KEY = "prms:demo:reset-lock";
+const releaseLockScript =
+  "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end";
+const acquireResetLockScript =
+  "if redis.call('SET', KEYS[1], ARGV[1], 'NX', 'EX', ARGV[2]) then return 1 else return 0 end";
+
+function requireRedis(): Redis {
+  if (!redis) throw new RateLimitConfigurationError();
+  return redis;
+}
+
+export async function isDemoResetLocked(): Promise<boolean> {
+  const lockToken = await requireRedis().get<string>(DEMO_RESET_LOCK_KEY);
+  return lockToken !== null;
+}
+
+export async function acquireDemoResetLock(
+  token: string,
+  ttlSeconds = 900
+): Promise<boolean> {
+  const client = requireRedis();
+  const result = await client.eval<unknown[], number>(
+    acquireResetLockScript,
+    [DEMO_RESET_LOCK_KEY],
+    [token, String(ttlSeconds)]
+  );
+  return result === 1;
+}
+
+export async function releaseDemoResetLock(token: string): Promise<void> {
+  const removed = await requireRedis().eval<unknown[], number>(
+    releaseLockScript,
+    [DEMO_RESET_LOCK_KEY],
+    [token]
+  );
+  if (removed !== 1) {
+    throw new Error("The demo reset lock was not held by this run.");
+  }
 }
 
 export function getRateLimitHeaders(

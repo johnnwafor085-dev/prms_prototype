@@ -17,6 +17,12 @@
  */
 
 import mongoose, { Mongoose } from "mongoose";
+import {
+  assertDemoConnectedDatabase,
+  assertDemoDatabaseTarget,
+  assertDemoDatabaseUri,
+  isDemoMode,
+} from "@/lib/demoMode";
 
 export function validateMongoUri(uri: string | undefined): string {
   if (!uri || uri.trim() !== uri) {
@@ -77,8 +83,15 @@ global.mongooseCache = cache;
  * @returns A resolved Mongoose instance.
  */
 export async function connectToDatabase(): Promise<Mongoose> {
+  if (isDemoMode()) {
+    assertDemoDatabaseUri(MONGODB_URI);
+  }
+
   // Return existing connection if available.
   if (cache.conn) {
+    if (isDemoMode()) {
+      assertDemoConnectedDatabase(cache.conn.connection.name);
+    }
     return cache.conn;
   }
 
@@ -91,5 +104,8 @@ export async function connectToDatabase(): Promise<Mongoose> {
 
   // Await the connection and cache the result.
   cache.conn = await cache.promise;
+  if (isDemoMode()) {
+    assertDemoDatabaseTarget(MONGODB_URI, cache.conn.connection.name);
+  }
   return cache.conn;
 }

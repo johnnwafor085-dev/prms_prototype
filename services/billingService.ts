@@ -20,6 +20,10 @@ import {
   ServiceChargeUpdateSchema,
 } from "@/types/billing";
 import { UserRole } from "@/types";
+import {
+  demoBlockedMessage,
+  isDemoBlockedOperation,
+} from "@/lib/demoMode";
 
 export type BillingFailureReason = "VALIDATION" | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "SERVER_ERROR";
 export interface BillingFailure {
@@ -125,6 +129,7 @@ export async function listServiceCharges(actor: CurrentUser): Promise<BillingRes
 }
 
 export async function createServiceCharge(input: unknown, actor: CurrentUser): Promise<BillingResult<ServiceChargeResponse>> {
+  if (isDemoBlockedOperation("service-charge")) return fail("FORBIDDEN", demoBlockedMessage("service-charge"));
   if (!(await authorize(actor, "serviceCharges.manage"))) return fail("FORBIDDEN", "Administrator access is required.");
   const parsed = ServiceChargeCreateSchema.safeParse(input);
   if (!parsed.success) return fail("VALIDATION", "Service charge details are invalid.");
@@ -149,6 +154,7 @@ export async function updateServiceCharge(
   input: unknown,
   actor: CurrentUser
 ): Promise<BillingResult<ServiceChargeResponse>> {
+  if (isDemoBlockedOperation("service-charge")) return fail("FORBIDDEN", demoBlockedMessage("service-charge"));
   if (!(await authorize(actor, "serviceCharges.manage"))) return fail("FORBIDDEN", "Administrator access is required.");
   const parsed = ServiceChargeUpdateSchema.safeParse(input);
   if (!parsed.success) return fail("VALIDATION", "Service charge update is invalid.");

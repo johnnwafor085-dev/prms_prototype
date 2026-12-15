@@ -16,6 +16,14 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+## Isolated public demo mode
+
+The optional demo environment uses an isolated MongoDB database named
+`prms_demo`, synthetic Greenfield data, guarded role-based demo login, and
+fail-closed Upstash rate limiting. Keep `DEMO_MODE` disabled outside that
+environment. Setup, reset safeguards, required environment variables, and
+testing instructions are in [docs/demo-mode.md](./docs/demo-mode.md).
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.

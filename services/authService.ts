@@ -42,6 +42,7 @@ import { signToken } from "@/lib/jwt";
 import UserModel from "@/models/User";
 import { PublicUser, JwtPayload, UserRole } from "@/types";
 import { LoginRequest, LoginRequestSchema } from "@/types/auth";
+import { isDemoAccountId, isDemoMode } from "@/lib/demoMode";
 
 // ─── Result Types ─────────────────────────────────────────────────────────────
 
@@ -126,6 +127,9 @@ export async function login(credentials: LoginCredentials): Promise<AuthResult> 
     user.isActive === false ||
     !Object.values(UserRole).includes(user.role as UserRole)
   ) {
+    return { success: false, message: "Invalid email or password." };
+  }
+  if (isDemoMode() && isDemoAccountId(user._id.toString())) {
     return { success: false, message: "Invalid email or password." };
   }
 

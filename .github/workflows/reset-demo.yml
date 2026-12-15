@@ -1,0 +1,29 @@
+name: Reset PRMS demo data
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: prms-demo-reset
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DEMO_MODE: "true"
+      DEMO_MONGODB_URI: ${{ secrets.DEMO_MONGODB_URI }}
+      UPSTASH_REDIS_REST_URL: ${{ secrets.DEMO_UPSTASH_REDIS_REST_URL }}
+      UPSTASH_REDIS_REST_TOKEN: ${{ secrets.DEMO_UPSTASH_REDIS_REST_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Reset isolated demo database
+        run: npx tsx scripts/resetDemoDatabase.ts --confirm-demo-reset=prms_demo

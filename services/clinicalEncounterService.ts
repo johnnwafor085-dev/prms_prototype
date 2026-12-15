@@ -589,6 +589,7 @@ export async function updateClinicalEncounter(
   if (actor.role !== UserRole.DOCTOR) {
     return failure("FORBIDDEN", "You are not authorized to update encounters.");
   }
+
   if (!ClinicalEncounterIdSchema.safeParse(encounterId).success) {
     return failure("VALIDATION", "Encounter ID is invalid.");
   }

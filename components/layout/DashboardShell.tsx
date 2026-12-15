@@ -22,10 +22,12 @@ import { LOGIN_ROUTE } from "@/utils/constants";
 import Badge from "@/components/ui/Badge";
 import Dropdown from "@/components/ui/Dropdown";
 import { DashboardRoleContext } from "@/components/layout/DashboardRoleContext";
+import DemoWarningBanner from "@/components/layout/DemoWarningBanner";
 
 interface DashboardShellProps {
   userRole: UserRole;
   userEmail: string;
+  demoMode: boolean;
   children: React.ReactNode;
 }
 
@@ -212,6 +214,7 @@ function getPageMeta(pathname: string): PageMeta {
 export default function DashboardShell({
   userRole,
   userEmail,
+  demoMode,
   children,
 }: DashboardShellProps) {
   const pathname = usePathname();
@@ -670,6 +673,8 @@ export default function DashboardShell({
             </Dropdown>
           </div>
         </header>
+
+        {demoMode && <DemoWarningBanner />}
 
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <div ref={contentRef} className="mx-auto max-w-6xl">{children}</div>

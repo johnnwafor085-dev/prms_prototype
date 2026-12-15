@@ -8,10 +8,12 @@ import {
   checkRateLimit,
   getClientIp,
   getRateLimitHeaders,
+  isDemoResetLocked,
   RateLimitCheck,
   RateLimitPolicy,
   RateLimitResult,
 } from "@/lib/rateLimit";
+import { isDemoMode } from "@/lib/demoMode";
 import { hasTrustedRequestOrigin } from "@/lib/requestOrigin";
 import {
   DEFAULT_REDIRECT,
@@ -19,9 +21,10 @@ import {
   PROTECTED_ROUTES,
 } from "@/utils/constants";
 
-const PUBLIC_ROUTES = ["/api/auth/login"];
+const PUBLIC_ROUTES = ["/api/auth/login", "/api/auth/demo-login"];
 const AUTH_ONLY_ROUTES = [LOGIN_ROUTE];
 const LOGIN_API_ROUTE = "/api/auth/login";
+const DEMO_LOGIN_API_ROUTE = "/api/auth/demo-login";
 const STATE_CHANGING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 export interface ProxyDependencies {
@@ -30,6 +33,7 @@ export interface ProxyDependencies {
   extractTokenFromCookie: typeof extractTokenFromCookie;
   verifyToken: typeof verifyToken;
   hasTrustedRequestOrigin: typeof hasTrustedRequestOrigin;
+  demoResetLocked: typeof isDemoResetLocked;
 }
 
 function isPublicRoute(pathname: string): boolean {
@@ -57,6 +61,10 @@ function isStateChangingApiRequest(request: NextRequest): boolean {
     isApiRequest(request.nextUrl.pathname) &&
     STATE_CHANGING_METHODS.has(request.method)
   );
+}
+
+function isDemoStateChangingRequest(request: NextRequest): boolean {
+  return isDemoMode() && STATE_CHANGING_METHODS.has(request.method);
 }
 
 function serviceUnavailableResponse(): NextResponse {
@@ -90,6 +98,7 @@ export function createProxy(
     extractTokenFromCookie,
     verifyToken,
     hasTrustedRequestOrigin,
+    demoResetLocked: isDemoResetLocked,
     ...overrides,
   };
 
@@ -121,6 +130,35 @@ export function createProxy(
       );
     }
 
+    if (isDemoStateChangingRequest(request)) {
+      const clientIp = dependencies.getClientIp(request);
+      if (!clientIp) {
+        console.error("[rate-limit] trusted client IP unavailable");
+        return serviceUnavailableResponse();
+      }
+
+      try {
+        if (await dependencies.demoResetLocked()) {
+          return NextResponse.json(
+            { success: false, message: "Demo reset is in progress. Try again shortly.", data: null },
+            { status: 503 }
+          );
+        }
+      } catch {
+        return handleRateLimitError("demoMutation");
+      }
+
+      const token = dependencies.extractTokenFromCookie(request.headers.get("cookie"));
+      let verification: TokenVerificationResult | null = null;
+      if (token) verification = await dependencies.verifyToken(token);
+      const actorId = verification?.valid ? verification.payload.userId : "anonymous";
+      const demoMutationLimited = await enforceLimit(
+        "demoMutation",
+        `${actorId}:${clientIp}`
+      );
+      if (demoMutationLimited) return demoMutationLimited;
+    }
+
     if (isApiRequest(pathname)) {
       const clientIp = dependencies.getClientIp(request);
       if (!clientIp) {
@@ -128,8 +166,11 @@ export function createProxy(
         return serviceUnavailableResponse();
       }
 
-      if (pathname === LOGIN_API_ROUTE) {
-        const loginLimited = await enforceLimit("login", clientIp);
+      if (pathname === LOGIN_API_ROUTE || pathname === DEMO_LOGIN_API_ROUTE) {
+        const loginLimited = await enforceLimit(
+          pathname === DEMO_LOGIN_API_ROUTE ? "demoLogin" : "login",
+          clientIp
+        );
         if (loginLimited) return loginLimited;
         const generalLimited = await enforceLimit("generalApi", clientIp);
         if (generalLimited) return generalLimited;

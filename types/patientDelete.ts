@@ -64,6 +64,7 @@
  *                   conflict when clinical encounters still reference it)
  */
 export type PatientDeleteFailureReason =
+  | "FORBIDDEN"
   | "NOT_FOUND"
   | "CONFLICT"
   | "SERVER_ERROR";
