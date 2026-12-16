@@ -1,8 +1,6 @@
-import { createHash } from "node:crypto";
-import { isIP } from "node:net";
 import { Ratelimit } from "@upstash/ratelimit";
 import type { Redis } from "@upstash/redis";
-import { redis } from "@/lib/redis";
+import { getRedisClient } from "@/lib/redis";
 
 export const RATE_LIMIT_POLICIES = {
   login: { limit: 5, window: "15 m" },
@@ -49,13 +47,19 @@ export function validateRateLimitConfiguration(
   return configured;
 }
 
-function hashIdentifier(identifier: string): string {
-  return createHash("sha256").update(identifier).digest("hex");
+async function hashIdentifier(identifier: string): Promise<string> {
+  const digest = await globalThis.crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(identifier)
+  );
+  return Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0")
+  ).join("");
 }
 
 export function createRateLimitService(instances: RateLimitInstances): RateLimitCheck {
   return async (policy, identifier) =>
-    instances[policy].limit(hashIdentifier(identifier));
+    instances[policy].limit(await hashIdentifier(identifier));
 }
 
 export interface ClientIpOptions {
@@ -63,9 +67,43 @@ export interface ClientIpOptions {
   netlify: boolean;
 }
 
+function validIpv4(value: string): boolean {
+  const parts = value.split(".");
+  return parts.length === 4 &&
+    parts.every((part) =>
+      /^\d{1,3}$/.test(part) &&
+      Number(part) >= 0 &&
+      Number(part) <= 255 &&
+      String(Number(part)) === part
+    );
+}
+
+function validIpv6(value: string): boolean {
+  if (!value.includes(":")) return false;
+  if (!/^[0-9a-fA-F:.]+$/.test(value)) return false;
+  const doubleColonCount = value.split("::").length - 1;
+  if (doubleColonCount > 1) return false;
+
+  const [leftText, rightText] = doubleColonCount
+    ? value.split("::")
+    : [value, ""];
+  const left = leftText ? leftText.split(":") : [];
+  const right = rightText ? rightText.split(":") : [];
+  const allParts = [...left, ...right];
+  if (allParts.some((part) =>
+    part.includes(".")
+      ? !validIpv4(part)
+      : !/^[0-9a-fA-F]{1,4}$/.test(part)
+  )) return false;
+
+  if (allParts.length > 8) return false;
+  if (doubleColonCount === 0) return allParts.length === 8;
+  return allParts.length < 8;
+}
+
 function validIp(value: string | null): string | null {
-  if (!value || value.trim() !== value || isIP(value) === 0) return null;
-  return value;
+  if (!value || value.trim() !== value) return null;
+  return validIpv4(value) || validIpv6(value) ? value : null;
 }
 
 export function getClientIp(
@@ -131,18 +169,29 @@ function createUpstashLimiters(client: Redis): RateLimitInstances {
   };
 }
 
-const rateLimiters = redis ? createUpstashLimiters(redis) : null;
-const configuredRateLimit: RateLimitCheck | null = rateLimiters
-  ? createRateLimitService(rateLimiters)
-  : null;
+let configuredRateLimit: RateLimitCheck | null | undefined;
+
+function getConfiguredRateLimit(): RateLimitCheck | null {
+  if (configuredRateLimit) return configuredRateLimit;
+  const redis = getRedisClient(process.env);
+  configuredRateLimit = redis
+    ? createRateLimitService(createUpstashLimiters(redis))
+    : null;
+  return configuredRateLimit;
+}
+
+export function resetRateLimitForTests(): void {
+  configuredRateLimit = undefined;
+}
 
 export async function checkRateLimit(
   policy: RateLimitPolicy,
   identifier: string
 ): Promise<RateLimitResult> {
   validateRateLimitConfiguration(process.env, process.env.NODE_ENV === "production");
-  if (!configuredRateLimit) throw new RateLimitConfigurationError();
-  return configuredRateLimit(policy, identifier);
+  const rateLimit = getConfiguredRateLimit();
+  if (!rateLimit) throw new RateLimitConfigurationError();
+  return rateLimit(policy, identifier);
 }
 
 const DEMO_RESET_LOCK_KEY = "prms:demo:reset-lock";
@@ -152,6 +201,7 @@ const acquireResetLockScript =
   "if redis.call('SET', KEYS[1], ARGV[1], 'NX', 'EX', ARGV[2]) then return 1 else return 0 end";
 
 function requireRedis(): Redis {
+  const redis = getRedisClient(process.env);
   if (!redis) throw new RateLimitConfigurationError();
   return redis;
 }

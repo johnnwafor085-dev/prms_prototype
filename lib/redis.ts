@@ -1,14 +1,23 @@
 import { Redis } from "@upstash/redis";
 
-function hasRedisConfiguration(
+let redisClient: Redis | null | undefined;
+
+export function getRedisClient(
   environment: Record<string, string | undefined> = process.env
-): boolean {
-  return Boolean(
-    environment.UPSTASH_REDIS_REST_URL?.trim() &&
-    environment.UPSTASH_REDIS_REST_TOKEN?.trim()
-  );
+): Redis | null {
+  if (redisClient instanceof Redis) return redisClient;
+
+  const url = environment.UPSTASH_REDIS_REST_URL?.trim();
+  const token = environment.UPSTASH_REDIS_REST_TOKEN?.trim();
+  if (!url || !token) {
+    redisClient = null;
+    return null;
+  }
+
+  redisClient = new Redis({ url, token });
+  return redisClient;
 }
 
-export const redis: Redis | null = hasRedisConfiguration()
-  ? Redis.fromEnv()
-  : null;
+export function resetRedisClientForTests(): void {
+  redisClient = undefined;
+}

@@ -82,7 +82,12 @@ function rateLimitedResponse(result: RateLimitResult): NextResponse {
 }
 
 function handleRateLimitError(policy: RateLimitPolicy): NextResponse {
-  console.error("[rate-limit] enforcement unavailable", { policy });
+  console.error("[rate-limit] enforcement unavailable", {
+    policy,
+    runtime: process.env.PRMS_NETLIFY_RUNTIME === "true" || process.env.NETLIFY === "true"
+      ? "netlify"
+      : "other",
+  });
   return serviceUnavailableResponse();
 }
 
@@ -93,7 +98,10 @@ export function createProxy(
     rateLimit: checkRateLimit,
     getClientIp: (request) => getClientIp(request, {
       production: process.env.NODE_ENV === "production",
-      netlify: process.env.NETLIFY === "true",
+      netlify:
+        process.env.PRMS_NETLIFY_RUNTIME === "true" ||
+        process.env.NETLIFY === "true" ||
+        request.headers.has("x-nf-client-connection-ip"),
     }),
     extractTokenFromCookie,
     verifyToken,

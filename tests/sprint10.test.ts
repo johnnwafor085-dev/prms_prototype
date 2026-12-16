@@ -11,7 +11,9 @@ import {
   RATE_LIMIT_POLICIES,
   RateLimitInstances,
   validateRateLimitConfiguration,
+  resetRateLimitForTests,
 } from "../lib/rateLimit";
+import { getRedisClient, resetRedisClientForTests } from "../lib/redis";
 import { hasTrustedRequestOrigin } from "../lib/requestOrigin";
 import { createProxy } from "../proxy";
 import { getSeedConfiguration } from "../scripts/seedConfiguration";
@@ -179,6 +181,18 @@ test("Sprint 10 rate-limit policies use the configured sliding-window thresholds
   assert.equal(validateRateLimitConfiguration({}, false), false);
 });
 
+test("Redis client initialises lazily only when environment configuration is complete", () => {
+  resetRedisClientForTests();
+  resetRateLimitForTests();
+  assert.equal(getRedisClient({}), null);
+  assert.equal(getRedisClient({
+    UPSTASH_REDIS_REST_URL: "https://redis.example.test",
+    UPSTASH_REDIS_REST_TOKEN: "synthetic-token",
+  }) !== null, true);
+  resetRedisClientForTests();
+  resetRateLimitForTests();
+});
+
 test("Sprint 10 client IP extraction trusts Netlify IP only on Netlify", () => {
   const netlifyRequest = new Request("https://prms.example.test/api/patients", {
     headers: { "x-nf-client-connection-ip": "198.51.100.24" },
@@ -303,7 +317,7 @@ test("Sprint 10 Redis failures and missing trusted production IP fail closed", a
     });
     assert.deepEqual(logged[0], [
       "[rate-limit] enforcement unavailable",
-      { policy: "login" },
+      { policy: "login", runtime: "other" },
     ]);
   } finally {
     console.error = originalError;
