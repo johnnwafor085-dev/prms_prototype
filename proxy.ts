@@ -13,6 +13,7 @@ import {
   RateLimitPolicy,
   RateLimitResult,
 } from "@/lib/rateLimit";
+import { RateLimitStorageUnavailableError } from "@/lib/mongoRateLimitStore";
 import { isDemoMode } from "@/lib/demoMode";
 import { hasTrustedRequestOrigin } from "@/lib/requestOrigin";
 import {
@@ -81,14 +82,29 @@ function rateLimitedResponse(result: RateLimitResult): NextResponse {
   );
 }
 
-function handleRateLimitError(policy: RateLimitPolicy): NextResponse {
-  console.error("[rate-limit] enforcement unavailable", {
-    policy,
-    runtime: process.env.PRMS_NETLIFY_RUNTIME === "true" || process.env.NETLIFY === "true"
-      ? "netlify"
-      : "other",
-  });
-  return serviceUnavailableResponse();
+function handleRateLimitError(
+  policy: RateLimitPolicy,
+  error: unknown
+): NextResponse {
+  const unavailable = error instanceof RateLimitStorageUnavailableError;
+  console.error(
+    unavailable
+      ? "[rate-limit] storage unavailable"
+      : "[rate-limit] internal enforcement error",
+    {
+      policy,
+      errorName: error instanceof Error ? error.name : "UnknownError",
+      causeName: unavailable ? error.causeName : undefined,
+      runtime: process.env.PRMS_NETLIFY_RUNTIME === "true" || process.env.NETLIFY === "true"
+        ? "netlify"
+        : "other",
+    }
+  );
+  if (unavailable) return serviceUnavailableResponse();
+  return NextResponse.json(
+    { success: false, message: "Rate-limit enforcement failed.", data: null },
+    { status: 500 }
+  );
 }
 
 export function createProxy(
@@ -117,8 +133,8 @@ export function createProxy(
     let result: RateLimitResult;
     try {
       result = await dependencies.rateLimit(policy, identifier);
-    } catch {
-      return handleRateLimitError(policy);
+    } catch (error) {
+      return handleRateLimitError(policy, error);
     }
     return result.success ? null : rateLimitedResponse(result);
   }
@@ -152,8 +168,8 @@ export function createProxy(
             { status: 503 }
           );
         }
-      } catch {
-        return handleRateLimitError("demoMutation");
+      } catch (error) {
+        return handleRateLimitError("demoMutation", error);
       }
 
       const token = dependencies.extractTokenFromCookie(request.headers.get("cookie"));

@@ -35,6 +35,7 @@
  *   Model export guard: 1  (mongoose.models.Patient ?? ... )
  */
 
+import "@/models/demoWriterGuard";
 import mongoose, { Schema, Document, Model } from "mongoose";
 import { IPatient, GENDER_VALUES, PatientStatus } from "@/types/patient";
 import { COLLECTIONS } from "@/utils/constants";

@@ -1,3 +1,4 @@
+import { withDemoWriterPermit } from "@/lib/demoWriterPermit";
 import { NextRequest, NextResponse } from "next/server";
 import {
   authenticateAppointmentRequest,
@@ -15,7 +16,7 @@ interface RouteContext {
   params: Promise<{ appointmentId: string }>;
 }
 
-export async function PATCH(
+async function patch(
   request: NextRequest,
   context: RouteContext
 ): Promise<NextResponse> {
@@ -47,3 +48,5 @@ export async function PATCH(
     return errorResponse("Unable to update appointment status.", 500);
   }
 }
+
+export const PATCH = withDemoWriterPermit(patch);

@@ -40,9 +40,75 @@ test("real demo route handlers refuse staff, accounts, charges, and deletes with
   process.env.DEMO_MODE = "true";
   process.env.MONGODB_URI = "mongodb://127.0.0.1:27017/prms_demo";
 
+  const permits = new Set<string>();
+  const coordinationCollection = {
+    async updateOne() {
+      return { modifiedCount: 1 };
+    },
+    async findOneAndUpdate() {
+      return {
+        _id: "demo-write-gate",
+        fenceSequence: 1,
+      };
+    },
+  };
+  const writerPermitCollection = {
+    async findOneAndUpdate(
+      filter: Record<string, unknown>,
+      pipeline: Array<{ $set: Record<string, unknown> }>,
+      options?: { upsert?: boolean }
+    ) {
+      void pipeline;
+      void options;
+      permits.add(String(filter._id));
+      return { _id: String(filter._id), expiresAt: new Date(Date.now() + 60_000) };
+    },
+    async findOne(filter: Record<string, unknown>) {
+      return permits.has(String(filter._id))
+        ? { _id: String(filter._id), expiresAt: new Date(Date.now() + 60_000) }
+        : null;
+    },
+    async deleteOne(filter: Record<string, unknown>) {
+      const deleted = permits.delete(String(filter._id));
+      return { deletedCount: Number(deleted) };
+    },
+  };
+  const database = {
+    client: {
+      startSession() {
+        let inTransaction = false;
+        return {
+          async withTransaction<T>(operation: () => Promise<T>): Promise<T> {
+            inTransaction = true;
+            try {
+              return await operation();
+            } finally {
+              inTransaction = false;
+            }
+          },
+          inTransaction: () => inTransaction,
+          async abortTransaction() {
+            inTransaction = false;
+          },
+          async endSession() {
+            inTransaction = false;
+          },
+        };
+      },
+    },
+    collection(name: string) {
+      if (name === "prms_demo_write_coordination") return coordinationCollection;
+      assert.equal(name, "prms_demo_writer_permits");
+      return writerPermitCollection;
+    },
+  };
   global.mongooseCache = {
     conn: {
-      connection: { name: "prms_demo" },
+      connection: {
+        name: "prms_demo",
+        db: database,
+        startSession: database.client.startSession,
+      },
     } as unknown as Mongoose,
     promise: null,
   };
@@ -200,6 +266,7 @@ test("real demo route handlers refuse staff, accounts, charges, and deletes with
     assert.equal(patientDeleteResponse.status, 403);
 
     assert.equal(mutationCallCount, 0, "A blocked demo request attempted a data mutation.");
+    assert.equal(permits.size, 0, "A handler failed to release its writer permit.");
   } finally {
     for (const [key, original] of originalMutationFunctions) {
       const separator = key.lastIndexOf(".");

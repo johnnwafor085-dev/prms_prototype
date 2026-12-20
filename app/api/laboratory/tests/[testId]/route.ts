@@ -1,3 +1,4 @@
+import { withDemoWriterPermit } from "@/lib/demoWriterPermit";
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateSprint8Request, requireSprint8Role } from "@/lib/sprint8Authorization";
 import { updateLaboratoryTest } from "@/services/laboratoryService";
@@ -9,7 +10,7 @@ interface RouteContext {
   params: Promise<{ testId: string }>;
 }
 
-export async function PATCH(request: NextRequest, context: RouteContext): Promise<NextResponse> {
+async function patch(request: NextRequest, context: RouteContext): Promise<NextResponse> {
   const auth = await authenticateSprint8Request(request);
   if (!auth.authorized) return auth.response;
   const denied = requireSprint8Role(auth.actor, [UserRole.LABORATORY_TECHNICIAN]);
@@ -25,3 +26,5 @@ export async function PATCH(request: NextRequest, context: RouteContext): Promis
     return sprint8ServerError("[PATCH /api/laboratory/tests/[testId]]", "Unable to update laboratory test.", error);
   }
 }
+
+export const PATCH = withDemoWriterPermit(patch);

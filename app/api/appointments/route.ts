@@ -1,3 +1,4 @@
+import { withDemoWriterPermit } from "@/lib/demoWriterPermit";
 import { NextRequest, NextResponse } from "next/server";
 import {
   authenticateAppointmentRequest,
@@ -44,7 +45,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   });
 }
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function post(request: NextRequest): Promise<NextResponse> {
   const authentication = await authenticateAppointmentRequest(request, "create");
   if (!authentication.authorized) return authentication.response;
   const roleError = authorizeAppointmentRole(authentication.actor.role, "create");
@@ -67,3 +68,5 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return errorResponse("Unable to create the appointment.", 500);
   }
 }
+
+export const POST = withDemoWriterPermit(post);

@@ -1,3 +1,4 @@
+import { withDemoWriterPermit } from "@/lib/demoWriterPermit";
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateSprint8Request, requireSprint8Role } from "@/lib/sprint8Authorization";
 import { getHospitalSettings, saveHospitalSettings } from "@/services/administrationService";
@@ -19,7 +20,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 }
 
-export async function PUT(request: NextRequest): Promise<NextResponse> {
+async function put(request: NextRequest): Promise<NextResponse> {
   const auth = await authenticateSprint8Request(request);
   if (!auth.authorized) return auth.response;
   const denied = requireSprint8Role(auth.actor, [UserRole.ADMIN]);
@@ -34,3 +35,5 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
     return sprint8ServerError("[PUT /api/admin/settings]", "Unable to save hospital settings.", error);
   }
 }
+
+export const PUT = withDemoWriterPermit(put);

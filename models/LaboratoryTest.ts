@@ -1,3 +1,4 @@
+import "@/models/demoWriterGuard";
 import mongoose, { Document, Model, Schema } from "mongoose";
 import { COLLECTIONS } from "@/utils/constants";
 

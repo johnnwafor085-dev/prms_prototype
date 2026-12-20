@@ -13,7 +13,7 @@
  *   - Token invalidation on the server side
  *     JWT tokens are stateless — the server holds no session record.
  *     Clearing the cookie is sufficient for this prototype.
- *     A production system would maintain a token denylist in Redis.
+ *     A production system could maintain a token denylist in persistent storage.
  *
  * DESIGN NOTES:
  *   - No service layer call is needed here. Logout is a

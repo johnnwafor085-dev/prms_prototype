@@ -1,4 +1,9 @@
-import mongoose, { Types } from "mongoose";
+import { Types } from "mongoose";
+import {
+  endDemoAwareSession,
+  runDemoAwareTransaction,
+  startDemoAwareSession,
+} from "@/lib/demoAwareTransaction";
 import { connectToDatabase } from "@/lib/mongodb";
 import { ClinicalEncounterActor } from "@/lib/clinicalEncounterAuthorization";
 import ClinicalEncounterModel from "@/models/ClinicalEncounter";
@@ -142,11 +147,11 @@ const mongoStore: ClinicalEncounterStore = {
 
   async createTransactional({ patientId, actor, encounterDate }) {
     await connectToDatabase();
-    const session = await mongoose.startSession();
+    const session = await startDemoAwareSession();
     let outcome: ClinicalEncounterTransactionResult = { kind: "SERVER_ERROR" };
 
     try {
-      await session.withTransaction(async () => {
+      await runDemoAwareTransaction(session, async () => {
         const patient = await PatientModel.findOne({ patientId })
           .select("_id patientId")
           .session(session)
@@ -224,7 +229,7 @@ const mongoStore: ClinicalEncounterStore = {
       console.error("[mongoStore.createTransactional]", error);
       return { kind: "SERVER_ERROR" };
     } finally {
-      await session.endSession();
+      await endDemoAwareSession(session);
     }
   },
 

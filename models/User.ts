@@ -17,6 +17,7 @@
  * measured and evaluated independently by McCabe / Halstead tools.
  */
 
+import "@/models/demoWriterGuard";
 import mongoose, { Schema, Document, Model } from "mongoose";
 import { UserRole } from "@/types";
 import { COLLECTIONS } from "@/utils/constants";

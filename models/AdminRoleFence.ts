@@ -1,3 +1,4 @@
+import "@/models/demoWriterGuard";
 import mongoose, { Document, Model, Schema } from "mongoose";
 
 interface IAdminRoleFenceDocument extends Document {

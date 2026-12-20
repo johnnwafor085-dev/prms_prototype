@@ -1,3 +1,4 @@
+import { withDemoWriterPermit } from "@/lib/demoWriterPermit";
 import { NextRequest, NextResponse } from "next/server";
 import {
   authenticateClinicalEncounterRequest,
@@ -15,7 +16,7 @@ interface RouteContext {
   params: Promise<{ encounterId: string; noteId: string }>;
 }
 
-export async function PATCH(
+async function patch(
   request: NextRequest,
   { params }: RouteContext
 ): Promise<NextResponse> {
@@ -46,3 +47,5 @@ export async function PATCH(
     return errorResponse("Unable to update consultation note.", 500);
   }
 }
+
+export const PATCH = withDemoWriterPermit(patch);

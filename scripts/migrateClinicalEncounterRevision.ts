@@ -1,4 +1,6 @@
 import mongoose from "mongoose";
+import { DEMO_DATABASE_NAME } from "../lib/demoMode";
+import { runWithDemoWriterPermit } from "../lib/demoWriterPermit";
 import ClinicalEncounterModel from "../models/ClinicalEncounter";
 
 type MigrationEnvironment = "development" | "test";
@@ -206,11 +208,17 @@ async function main(): Promise<void> {
   const configuration = migrationConfiguration();
   await mongoose.connect(configuration.uri, { bufferCommands: false });
   try {
-    const result = await ClinicalEncounterModel.updateMany(
-      { revision: { $exists: false } },
-      { $set: { revision: 0 } },
-      { timestamps: false }
-    ).exec();
+    const database = mongoose.connection.db;
+    if (!database) throw new Error("Migration database connection is unavailable.");
+    const migrate = async () =>
+      ClinicalEncounterModel.updateMany(
+        { revision: { $exists: false } },
+        { $set: { revision: 0 } },
+        { timestamps: false }
+      ).exec();
+    const result = configuration.databaseName === DEMO_DATABASE_NAME
+      ? await runWithDemoWriterPermit(migrate, database)
+      : await migrate();
     console.log(
       `Revision backfill completed for ${configuration.environment} database "${configuration.databaseName}": ${result.modifiedCount} encounter(s) updated.`
     );

@@ -20,7 +20,7 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 The optional demo environment uses an isolated MongoDB database named
 `prms_demo`, synthetic Greenfield data, guarded role-based demo login, and
-fail-closed Upstash rate limiting. Keep `DEMO_MODE` disabled outside that
+fail-closed MongoDB-backed rate limiting. Keep `DEMO_MODE` disabled outside that
 environment. Setup, reset safeguards, required environment variables, and
 testing instructions are in [docs/demo-mode.md](./docs/demo-mode.md).
 
@@ -497,12 +497,15 @@ configured seed URI, owner-approved exact host allowlist, and matching
 `--confirm-host`, `--confirm-database`, and `--environment=development|test`
 arguments. The example environment file contains placeholders only.
 
-Copy `.env.example` to `.env.local` for local development and configure Upstash
-Redis REST URL/token for API requests. Configure a random JWT secret of at
-least 32 bytes and `APP_ORIGIN` to the canonical application origin before
-production use. Deployments must also provide `UPSTASH_REDIS_REST_URL` and
-`UPSTASH_REDIS_REST_TOKEN` in the Netlify environment configuration. Sprint 10
-does not deploy the application or connect to a production database.
+Copy `.env.example` to `.env.local` for local development. API rate limits use
+the configured MongoDB database's `prms_rate_limit_state` collection. Demo
+reset ownership uses `prms_demo_write_coordination`; renewable writer leases
+use `prms_demo_writer_permits` in that same database. Demo mutations run in
+gate-fenced MongoDB transactions, so the demo database must support
+transactions; the shared gate serializes demo mutation transactions. Configure
+a random JWT secret of at least 32 bytes and
+`APP_ORIGIN` to the canonical application origin before production use. No
+separate rate-limiting service credentials are required.
 
 Run Sprint 10 unit checks with `npm run test:sprint10`; `npm test` includes
 them with the Sprint 5–9 suites. Live database suites must use the explicit,
@@ -522,9 +525,8 @@ The final maintainability artifact is
 `metrics/raw/metrics-extraction-2026-12-09T10-25-10-036Z.json`. Compared with
 the Sprint 8 baseline it has 835 functions, total CC 2324, mean CC 2.78,
 maximum CC 19, and 8 functions above CC 10. The Sprint 10 report contains the
-full Halstead comparison and remaining high-complexity list. No production
-deployment was performed. The current local environment lacks `APP_ORIGIN`
-and its JWT secret is under the production minimum; provide those values and
-Upstash credentials before any production deployment. Rate-limiting policies,
-trusted Netlify IP source, 429/503 behavior, and configuration steps are
-documented in the Sprint 10 review report.
+full Halstead comparison and remaining high-complexity list. No production deployment was performed. The current local environment lacks
+`APP_ORIGIN` and its JWT secret is under the production minimum; provide those
+values before any production deployment. Current rate-limit behavior and
+MongoDB storage requirements are documented in
+[`docs/demo-mode.md`](./docs/demo-mode.md).

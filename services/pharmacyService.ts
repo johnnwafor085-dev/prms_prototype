@@ -1,4 +1,9 @@
-import mongoose, { ClientSession, Types } from "mongoose";
+import { ClientSession, Types } from "mongoose";
+import {
+  endDemoAwareSession,
+  runDemoAwareTransaction,
+  startDemoAwareSession,
+} from "@/lib/demoAwareTransaction";
 import { nanoid } from "nanoid";
 import { CurrentUser } from "@/lib/currentUser";
 import { connectToDatabase } from "@/lib/mongodb";
@@ -195,10 +200,10 @@ export async function adjustInventory(
   const parsed = InventoryAdjustmentSchema.safeParse(input);
   if (!parsed.success) return fail("VALIDATION", "Inventory adjustment is invalid.");
 
-  const session = await mongoose.startSession();
+  const session = await startDemoAwareSession();
   let updatedMedicine: StoredMedicine | null = null;
   try {
-    await session.withTransaction(async () => {
+    await runDemoAwareTransaction(session, async () => {
       const currentActor = await findCurrentActor(actor, session);
       if (currentActor?.role !== UserRole.PHARMACIST) throw new ActorForbiddenError();
       const current = await MedicineModel.findOne({ medicineId, isActive: true })
@@ -246,7 +251,7 @@ export async function adjustInventory(
     if (error instanceof InsufficientStockError) return fail("CONFLICT", "Inventory does not contain enough stock.");
     throw error;
   } finally {
-    await session.endSession();
+    await endDemoAwareSession(session);
   }
   if (!updatedMedicine) return fail("SERVER_ERROR", "Inventory adjustment did not complete.");
   return { success: true, value: mapMedicine(updatedMedicine) };
@@ -318,10 +323,10 @@ export async function dispensePrescription(
   const parsed = DispenseSchema.safeParse(input);
   if (!parsed.success) return fail("VALIDATION", "Dispensing request is invalid.");
 
-  const session = await mongoose.startSession();
+  const session = await startDemoAwareSession();
   let response: DispenseResponse | null = null;
   try {
-    await session.withTransaction(async () => {
+    await runDemoAwareTransaction(session, async () => {
       const currentActor = await findCurrentActor(actor, session);
       if (currentActor?.role !== UserRole.PHARMACIST) throw new ActorForbiddenError();
       const encounter = await ClinicalEncounterModel.findOne({
@@ -429,7 +434,7 @@ export async function dispensePrescription(
     if (mappedFailure) return mappedFailure;
     throw error;
   } finally {
-    await session.endSession();
+    await endDemoAwareSession(session);
   }
   if (!response) return fail("SERVER_ERROR", "Dispensing did not complete.");
   return { success: true, value: response };

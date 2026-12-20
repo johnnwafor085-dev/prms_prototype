@@ -1,3 +1,4 @@
+import { withDemoWriterPermit } from "@/lib/demoWriterPermit";
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateBillingRequest, requireBillingRole } from "@/lib/billingAuthorization";
 import { UserRole } from "@/types";
@@ -5,7 +6,7 @@ import { successResponse, errorResponse } from "@/utils/apiResponse";
 import { readSprint8Body, sprint8ServerError } from "@/utils/sprint8ApiResponse";
 import { updateServiceCharge } from "@/services/billingService";
 
-export async function PATCH(
+async function patch(
   request: NextRequest,
   { params }: { params: Promise<{ chargeId: string }> }
 ): Promise<NextResponse> {
@@ -27,3 +28,5 @@ export async function PATCH(
     return sprint8ServerError("[PATCH /api/billing/service-charges]", "Unable to update service charge.", error);
   }
 }
+
+export const PATCH = withDemoWriterPermit(patch);

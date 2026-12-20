@@ -1,4 +1,9 @@
-import mongoose, { ClientSession, Types } from "mongoose";
+import { ClientSession, Types } from "mongoose";
+import {
+  endDemoAwareSession,
+  runDemoAwareTransaction,
+  startDemoAwareSession,
+} from "@/lib/demoAwareTransaction";
 import { nanoid } from "nanoid";
 import { CurrentUser } from "@/lib/currentUser";
 import { BillingOperation, isBillingRoleAllowed } from "@/lib/billingPolicy";
@@ -373,11 +378,11 @@ export async function createInvoice(input: unknown, actor: CurrentUser): Promise
   const parsed = InvoiceCreateSchema.safeParse(input);
   if (!parsed.success) return fail("VALIDATION", "Invoice details are invalid.");
 
-  const session = await mongoose.startSession();
+  const session = await startDemoAwareSession();
   try {
     let response: BillingResult<InvoiceResponse>;
     try {
-      await session.withTransaction(async () => {
+      await runDemoAwareTransaction(session, async () => {
         if (parsed.data.idempotencyKey) {
           const existing = await InvoiceModel.findOne({ idempotencyKey: parsed.data.idempotencyKey })
             .session(session).lean<StoredInvoice>().exec();
@@ -448,7 +453,7 @@ export async function createInvoice(input: unknown, actor: CurrentUser): Promise
     }
     return response!;
   } finally {
-    await session.endSession();
+    await endDemoAwareSession(session);
   }
 }
 
@@ -473,10 +478,10 @@ async function transitionInvoice(
   const operation = target === "ISSUE" ? "invoices.issue" : "invoices.void";
   const billingActor = await authorize(actor, operation);
   if (!billingActor) return fail("FORBIDDEN", "Receptionist billing access is required.");
-  const session = await mongoose.startSession();
+  const session = await startDemoAwareSession();
   try {
     let response: BillingResult<InvoiceResponse>;
-    await session.withTransaction(async () => {
+    await runDemoAwareTransaction(session, async () => {
       const invoice = await InvoiceModel.findOne({ invoiceId }).session(session).exec();
       if (!invoice) {
         response = fail("NOT_FOUND", "Invoice was not found.");
@@ -539,7 +544,7 @@ async function transitionInvoice(
     });
     return response!;
   } finally {
-    await session.endSession();
+    await endDemoAwareSession(session);
   }
 }
 
@@ -564,11 +569,11 @@ export async function recordPayment(input: unknown, actor: CurrentUser): Promise
     return fail("VALIDATION", allocationError);
   }
 
-  const session = await mongoose.startSession();
+  const session = await startDemoAwareSession();
   try {
     let response: BillingResult<PaymentResponse>;
     try {
-      await session.withTransaction(async () => {
+      await runDemoAwareTransaction(session, async () => {
       const duplicate = await PaymentModel.findOne({ idempotencyKey: parsed.data.idempotencyKey })
         .session(session).lean().exec();
       if (duplicate) {
@@ -630,7 +635,7 @@ export async function recordPayment(input: unknown, actor: CurrentUser): Promise
     }
     return response!;
   } finally {
-    await session.endSession();
+    await endDemoAwareSession(session);
   }
 }
 

@@ -1,3 +1,4 @@
+import { withDemoWriterPermit } from "@/lib/demoWriterPermit";
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateBillingRequest, requireBillingRole } from "@/lib/billingAuthorization";
 import { UserRole } from "@/types";
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 }
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function post(request: NextRequest): Promise<NextResponse> {
   const auth = await authenticateBillingRequest(request);
   if (!auth.authorized) return auth.response;
   const denied = requireBillingRole(auth.actor, [UserRole.ADMIN]);
@@ -36,3 +37,5 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return sprint8ServerError("[POST /api/billing/service-charges]", "Unable to create service charge.", error);
   }
 }
+
+export const POST = withDemoWriterPermit(post);

@@ -1,3 +1,4 @@
+import { withDemoWriterPermit } from "@/lib/demoWriterPermit";
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateSprint8Request, requireSprint8Role } from "@/lib/sprint8Authorization";
 import { createLaboratoryRequest, listLaboratoryRequests } from "@/services/laboratoryService";
@@ -21,7 +22,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 }
 
-export async function POST(request: NextRequest): Promise<NextResponse> {
+async function post(request: NextRequest): Promise<NextResponse> {
   const auth = await authenticateSprint8Request(request);
   if (!auth.authorized) return auth.response;
   const denied = requireSprint8Role(auth.actor, [UserRole.DOCTOR]);
@@ -36,3 +37,5 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return sprint8ServerError("[POST /api/laboratory/requests]", "Unable to create laboratory request.", error);
   }
 }
+
+export const POST = withDemoWriterPermit(post);

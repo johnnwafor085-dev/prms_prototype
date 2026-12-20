@@ -43,6 +43,24 @@ export function isDemoMode(
   return environment.DEMO_MODE === "true";
 }
 
+export function runtimeMongoUriVariable(
+  environment: Record<string, string | undefined> = process.env
+): "MONGODB_URI" | "DEMO_MONGODB_URI" {
+  return isDemoMode(environment) ? "DEMO_MONGODB_URI" : "MONGODB_URI";
+}
+
+export function isDemoDatabaseConfigured(
+  environment: Record<string, string | undefined> = process.env
+): boolean {
+  const uri = environment.MONGODB_URI;
+  if (!uri) return false;
+  try {
+    return mongoDatabaseName(uri) === DEMO_DATABASE_NAME;
+  } catch {
+    return false;
+  }
+}
+
 export function mongoDatabaseName(uri: string): string {
   let parsed: URL;
   try {
@@ -78,7 +96,62 @@ export function assertDemoDatabaseTarget(
 export function assertDemoDatabaseUri(uri: string): void {
   const configuredName = mongoDatabaseName(uri);
   if (configuredName !== DEMO_DATABASE_NAME) {
-    throw new Error("DEMO_MODE requires MONGODB_URI to target prms_demo.");
+    throw new Error("DEMO_MODE requires DEMO_MONGODB_URI to target prms_demo.");
+  }
+}
+
+export function assertDemoResetDatabaseTarget(
+  resetUri: string | undefined,
+  runtimeUri: string | undefined,
+  environment: Record<string, string | undefined> = process.env
+): string {
+  if (!resetUri) throw new Error("DEMO_MONGODB_URI must be configured.");
+  const resetDatabaseName = mongoDatabaseName(resetUri);
+  if (
+    resetUri === environment.MONGODB_DEMO_TEST_URI &&
+    (resetDatabaseName !== DEMO_DATABASE_NAME ||
+      environment.MONGODB_DEMO_TEST_APPROVED === "true")
+  ) {
+    if (environment.MONGODB_DEMO_TEST_APPROVED !== "true") {
+      throw new Error("MONGODB_DEMO_TEST_APPROVED=true is required for the disposable test database.");
+    }
+    if (resetDatabaseName === DEMO_DATABASE_NAME) {
+      throw new Error("The disposable reset test database must not be prms_demo.");
+    }
+    if (!runtimeUri || resetUri === runtimeUri) {
+      throw new Error("The disposable reset test database must differ from the runtime database URI.");
+    }
+    if (mongoDatabaseName(runtimeUri) === resetDatabaseName) {
+      throw new Error("The disposable reset test database must differ from the application database.");
+    }
+    return resetUri;
+  }
+  if (!runtimeUri || runtimeUri !== resetUri) {
+    throw new Error("DEMO_MONGODB_URI must match the runtime database URI for shared writer coordination.");
+  }
+  assertDemoDatabaseUri(resetUri);
+  return resetUri;
+}
+
+export function assertDemoResetConnectedDatabase(
+  resetUri: string,
+  connectedDatabaseName: string | undefined,
+  environment: Record<string, string | undefined> = process.env
+): void {
+  const expectedDatabaseName = mongoDatabaseName(resetUri);
+  if (connectedDatabaseName !== expectedDatabaseName) {
+    throw new Error("Demo reset refused a connection to an unexpected database.");
+  }
+  if (expectedDatabaseName === DEMO_DATABASE_NAME) return;
+  if (
+    resetUri !== environment.MONGODB_DEMO_TEST_URI ||
+    environment.MONGODB_DEMO_TEST_APPROVED !== "true"
+  ) {
+    throw new Error("Demo reset refused an unapproved non-demo database.");
+  }
+  const applicationUri = environment.MONGODB_URI;
+  if (!applicationUri || mongoDatabaseName(applicationUri) === expectedDatabaseName) {
+    throw new Error("Demo reset test database must differ from the application database.");
   }
 }
 

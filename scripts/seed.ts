@@ -34,6 +34,8 @@ import dotenv from "dotenv";
 dotenv.config({ path: ".env.local" });
 
 import mongoose from "mongoose";
+import { DEMO_DATABASE_NAME } from "@/lib/demoMode";
+import { runWithDemoWriterPermit } from "@/lib/demoWriterPermit";
 import { hashPassword } from "@/lib/password";
 import UserModel from "@/models/User";
 import { UserRole } from "@/types";
@@ -111,7 +113,13 @@ async function run(): Promise<void> {
   const configuration = getSeedConfiguration(process.env, process.argv);
   await mongoose.connect(configuration.uri, { bufferCommands: false });
   try {
-    await seedUsers();
+    const database = mongoose.connection.db;
+    if (!database) throw new Error("Seed database connection is unavailable.");
+    if (configuration.databaseName === DEMO_DATABASE_NAME) {
+      await runWithDemoWriterPermit(seedUsers, database);
+    } else {
+      await seedUsers();
+    }
     console.log(`Seed complete for the ${configuration.environment} database "${configuration.databaseName}".`);
   } finally {
     await mongoose.disconnect();

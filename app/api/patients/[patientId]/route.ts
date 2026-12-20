@@ -1,3 +1,4 @@
+import { withDemoWriterPermit } from "@/lib/demoWriterPermit";
 /**
  * app/api/patients/[patientId]/route.ts
  *
@@ -184,7 +185,7 @@ export async function GET(
  *   +1  result.success check
  *   +1  try/catch decision point
  */
-export async function PUT(
+async function put(
   request: NextRequest,
   { params }: RouteParams
 ): Promise<NextResponse> {
@@ -255,7 +256,7 @@ export async function PUT(
  *   +1  result.success check
  *   +1  try/catch decision point
  */
-export async function DELETE(
+async function deleteRequest(
   request: NextRequest,
   { params }: RouteParams
 ): Promise<NextResponse> {
@@ -283,3 +284,6 @@ export async function DELETE(
     return errorResponse("An unexpected error occurred. Please try again.", 500);
   }
 }
+
+export const PUT = withDemoWriterPermit(put);
+export const DELETE = withDemoWriterPermit(deleteRequest);

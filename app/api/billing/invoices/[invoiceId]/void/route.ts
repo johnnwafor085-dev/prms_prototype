@@ -1,3 +1,4 @@
+import { withDemoWriterPermit } from "@/lib/demoWriterPermit";
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateBillingRequest, requireBillingRole } from "@/lib/billingAuthorization";
 import { UserRole } from "@/types";
@@ -5,7 +6,7 @@ import { successResponse, errorResponse } from "@/utils/apiResponse";
 import { sprint8ServerError } from "@/utils/sprint8ApiResponse";
 import { voidInvoice } from "@/services/billingService";
 
-export async function POST(
+async function post(
   request: NextRequest,
   { params }: { params: Promise<{ invoiceId: string }> }
 ): Promise<NextResponse> {
@@ -25,3 +26,5 @@ export async function POST(
     return sprint8ServerError("[POST /api/billing/invoices/void]", "Unable to void invoice.", error);
   }
 }
+
+export const POST = withDemoWriterPermit(post);

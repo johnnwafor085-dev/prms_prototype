@@ -5,17 +5,21 @@
 **Branch:** `sprint10/quality-security-deployment-readiness`
 **Base:** `main` at `4446b654f7eca1f411782fbdc44726847fa5e4aa`
 
+> Historical review. At the time of this review, rate limiting used Upstash.
+> That integration has since been removed and replaced with MongoDB-backed
+> rate limiting and reset locking. The old provider-specific deployment
+> setup is not applicable; current guidance is in `docs/demo-mode.md`.
+
 ## Executive result
 
 Sprint 10 hardening is implemented and verified. The unit, lint, type-check,
 build, and live Sprint 6–9 integration checks passed. No production deployment
 or production database access was performed.
 
-The code is suitable for review/merge, but a production deployment is **not
-ready** until the deployment environment has a canonical `APP_ORIGIN`, a
-random `JWT_SECRET` of at least 32 bytes, and Upstash Redis credentials. The
-current local environment does not meet the first two configuration
-requirements or have configured Upstash credentials.
+At the time of review, a production deployment was **not ready** until the
+deployment environment had a canonical `APP_ORIGIN`, a random `JWT_SECRET` of
+at least 32 bytes, and the then-required rate-limit provider credentials. The
+current provider no longer requires separate credentials.
 
 ## Defects reviewed and remediated
 
@@ -47,12 +51,10 @@ requirements or have configured Upstash credentials.
   authorization/data-loading and response-projection helpers without changing
   report fields, category permissions, default values, or currency
   reconciliation semantics.
-- **Distributed API rate limits:** reusable Upstash Redis and Ratelimit
-  instances are initialized at module scope using sliding windows. Login,
-  authenticated API, and general API policies are centrally enforced in the
-  Next.js Proxy. Production requires the explicit Upstash environment
-  variables; missing configuration or Redis failures return a controlled
-  `503`, without local-counter fallback.
+- **Distributed API rate limits:** the original implementation used Upstash
+  Redis sliding windows; it has been superseded by atomic MongoDB sliding
+  windows in the dedicated `prms_rate_limit_state` collection. See the current
+  implementation details below.
 
 The Sprint 8 five-role model and clinical-record permissions were not changed.
 No billing transaction, allocation, revision, or lifecycle rules were altered.
@@ -70,9 +72,9 @@ refactor.
   retain no clinical-record access.
 - Authentication remains stateless. Clearing the cookie on logout does not
   revoke a copied token before its eight-hour expiry.
-- Rate limiting uses a shared Upstash Redis database. Limits and Redis error
-  handling are implemented, but deployment credentials still need to be
-  supplied through the secret manager.
+- Rate limiting now uses the configured MongoDB database and fails closed if
+  MongoDB enforcement is unavailable. The demo reset lock is persisted in the
+  same dedicated collection, with owner-checked expiry and renewal.
 - `MONGODB_TEST_URI` was configured and its database name differed from
   `MONGODB_URI`. No connection string, username, or password was printed.
   All live integration tests used synthetic fixtures and their own cleanup.
@@ -82,19 +84,23 @@ refactor.
 
 ## Distributed API rate limiting
 
-The Proxy applies the following initial policies using Upstash Ratelimit's
-sliding-window algorithm:
+The Proxy applies the preserved limits with an atomic MongoDB rolling-window
+implementation:
 
 | Policy | Limit | Identifier |
 | --- | --- | --- |
 | Login | 5 requests per 15 minutes | Client IP |
+| Demo role login | 20 requests per 15 minutes | Client IP |
 | Authenticated protected APIs | 120 requests per minute | User ID from the verified JWT |
 | General APIs | 300 requests per minute | Client IP |
+| Demo mutations | 60 requests per minute | Actor and client IP |
 
 Authenticated API calls consume both the user policy and general IP policy.
 Login calls consume both the login and general IP policies. Each policy has a
-separate Redis key prefix. Identifiers are SHA-256 hashed before being sent to
-Upstash; local in-memory counters are disabled.
+separate hashed MongoDB key. Each request uses a single-document atomic update
+pipeline to prune expired events and decide whether to admit the request.
+MongoDB's `$$NOW` provides a shared clock, and a TTL index cleans up inactive
+records without being relied on for enforcement.
 
 For Netlify production, client IP extraction accepts only a valid
 `x-nf-client-connection-ip` value and only when `NETLIFY=true`. Netlify's
@@ -111,22 +117,15 @@ testing, with loopback fallback for local navigation.
 When a policy rejects a request, the Proxy returns HTTP `429` with the PRMS
 error envelope and `Retry-After`, `X-RateLimit-Limit`,
 `X-RateLimit-Remaining`, and `X-RateLimit-Reset` headers. The reset header uses
-the upstream timestamp in epoch milliseconds; `Retry-After` is the rounded-up
-remaining number of seconds. Missing trusted production IP data, missing
-production Upstash configuration, and Redis failures fail closed. Redis
-enforcement failures return HTTP `503`; operational logs include only the
-policy name or missing-IP condition and never credentials, user IDs, IPs, or
-request contents.
-
-For local development, provide an Upstash REST URL and token for a dedicated
-development database in `.env.local` (copy `.env.example` first). Tests inject
-mock limiter instances and do not require Upstash credentials or make network
-requests. For Netlify, set `UPSTASH_REDIS_REST_URL` and
-`UPSTASH_REDIS_REST_TOKEN` in the site's environment-variable configuration
-for the required deploy contexts, and redeploy. Keep the token secret and do
-not add live credentials to source control. The code and fail-closed behavior
-are implemented; the project owner must provide the actual Upstash resource
-and deployment credentials.
+the oldest active event in epoch milliseconds; `Retry-After` is the
+rounded-up remaining number of seconds. Missing trusted production IP data
+and MongoDB storage failures fail closed with HTTP `503`; unexpected internal
+enforcement errors return HTTP `500`. Operational logs include only the
+policy, runtime, and safe error class, never credentials, user IDs, IPs, or
+request contents. Writer admission and reset ownership use the separate
+`prms_demo_write_coordination` collection; mutation handlers hold renewable
+permits, and reset closes admission and drains them before replacing fixtures.
+No provider-specific environment variables are required.
 
 ## Verification
 
@@ -197,8 +196,8 @@ pre-existing and were left unchanged to avoid broadening the hardening scope.
 
 1. Configure and validate production `APP_ORIGIN` and a randomly generated
    `JWT_SECRET` of at least 32 bytes in the deployment secret manager.
-2. Configure the Upstash Redis REST URL and token in local and Netlify
-   deployment environments.
+2. Verify that the configured MongoDB deployment supports aggregation-pipeline
+   updates and that its connection settings are valid for the application.
 3. Keep the application undeployed until production configuration and
    operational controls have been independently reviewed.
 

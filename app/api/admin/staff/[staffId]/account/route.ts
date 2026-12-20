@@ -1,3 +1,4 @@
+import { withDemoWriterPermit } from "@/lib/demoWriterPermit";
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateSprint8Request, requireSprint8Role } from "@/lib/sprint8Authorization";
 import { createStaffAccount, updateStaffAccount } from "@/services/administrationService";
@@ -9,7 +10,7 @@ interface RouteContext {
   params: Promise<{ staffId: string }>;
 }
 
-export async function PATCH(request: NextRequest, context: RouteContext): Promise<NextResponse> {
+async function patch(request: NextRequest, context: RouteContext): Promise<NextResponse> {
   const auth = await authenticateSprint8Request(request);
   if (!auth.authorized) return auth.response;
   const denied = requireSprint8Role(auth.actor, [UserRole.ADMIN]);
@@ -26,7 +27,7 @@ export async function PATCH(request: NextRequest, context: RouteContext): Promis
   }
 }
 
-export async function POST(request: NextRequest, context: RouteContext): Promise<NextResponse> {
+async function post(request: NextRequest, context: RouteContext): Promise<NextResponse> {
   const auth = await authenticateSprint8Request(request);
   if (!auth.authorized) return auth.response;
   const denied = requireSprint8Role(auth.actor, [UserRole.ADMIN]);
@@ -42,3 +43,6 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
     return sprint8ServerError("[POST /api/admin/staff/[staffId]/account]", "Unable to create staff account.", error);
   }
 }
+
+export const POST = withDemoWriterPermit(post);
+export const PATCH = withDemoWriterPermit(patch);

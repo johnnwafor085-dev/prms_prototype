@@ -1,3 +1,4 @@
+import { withDemoWriterPermit } from "@/lib/demoWriterPermit";
 import { NextRequest, NextResponse } from "next/server";
 import {
   authenticateClinicalEncounterRequest,
@@ -49,7 +50,7 @@ export async function GET(
   });
 }
 
-export async function PUT(
+async function put(
   request: NextRequest,
   { params }: RouteContext
 ): Promise<NextResponse> {
@@ -89,3 +90,5 @@ export async function PUT(
     return errorResponse("Unable to update the encounter.", 500);
   }
 }
+
+export const PUT = withDemoWriterPermit(put);

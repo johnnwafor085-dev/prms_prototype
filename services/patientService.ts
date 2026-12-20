@@ -52,7 +52,12 @@
  *   validation logic with five required fields.
  */
 
-import mongoose, { Types } from "mongoose";
+import { Types } from "mongoose";
+import {
+  endDemoAwareSession,
+  runDemoAwareTransaction,
+  startDemoAwareSession,
+} from "@/lib/demoAwareTransaction";
 import { connectToDatabase } from "@/lib/mongodb";
 import ClinicalEncounterModel from "@/models/ClinicalEncounter";
 import AppointmentModel from "@/models/Appointment";
@@ -103,11 +108,11 @@ class AppointmentDeletionConflictError extends Error {}
 const mongoPatientDeleteStore: PatientDeleteStore = {
   async deletePatientIfNoClinicalEncounters(patientId) {
     await connectToDatabase();
-    const session = await mongoose.startSession();
+    const session = await startDemoAwareSession();
     let outcome: PatientDeleteResult;
 
     try {
-      await session.withTransaction(async () => {
+      await runDemoAwareTransaction(session, async () => {
         const patient = await PatientModel.findOne({ patientId })
           .select("_id patientId")
           .session(session)
@@ -219,7 +224,7 @@ const mongoPatientDeleteStore: PatientDeleteStore = {
         message: "Unable to delete patient. Please try again.",
       };
     } finally {
-      await session.endSession();
+      await endDemoAwareSession(session);
     }
   },
 };

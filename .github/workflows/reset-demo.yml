@@ -16,8 +16,6 @@ jobs:
     env:
       DEMO_MODE: "true"
       DEMO_MONGODB_URI: ${{ secrets.DEMO_MONGODB_URI }}
-      UPSTASH_REDIS_REST_URL: ${{ secrets.DEMO_UPSTASH_REDIS_REST_URL }}
-      UPSTASH_REDIS_REST_TOKEN: ${{ secrets.DEMO_UPSTASH_REDIS_REST_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

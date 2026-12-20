@@ -1,3 +1,4 @@
+import { withDemoWriterPermit } from "@/lib/demoWriterPermit";
 import { NextRequest, NextResponse } from "next/server";
 import {
   authenticateClinicalEncounterRequest,
@@ -15,7 +16,7 @@ interface RouteContext {
   params: Promise<{ encounterId: string }>;
 }
 
-export async function POST(
+async function post(
   request: NextRequest,
   { params }: RouteContext
 ): Promise<NextResponse> {
@@ -45,3 +46,5 @@ export async function POST(
     return errorResponse("Unable to add treatment plan.", 500);
   }
 }
+
+export const POST = withDemoWriterPermit(post);

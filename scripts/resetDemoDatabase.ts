@@ -2,15 +2,17 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import mongoose, { ClientSession, Connection, Document, Model, Types } from "mongoose";
 import { hashPassword } from "@/lib/password";
 import {
-  assertDemoConnectedDatabase,
-  assertDemoDatabaseUri,
+  assertDemoResetConnectedDatabase,
+  assertDemoResetDatabaseTarget,
   DEMO_DATABASE_NAME,
   DEMO_ROLE_ACCOUNTS,
   isDemoMode,
 } from "@/lib/demoMode";
 import {
   acquireDemoResetLock,
+  extendDemoResetLock,
   releaseDemoResetLock,
+  waitForDemoWritersToDrain,
 } from "@/lib/rateLimit";
 import AdminRoleFenceModel from "@/models/AdminRoleFence";
 import AppointmentModel from "@/models/Appointment";
@@ -66,6 +68,13 @@ const EXPECTED_FIXTURE_COUNTS: DemoCounts = {
   payments: 6,
   admin_role_fences: 1,
 };
+const DEMO_RESET_LOCK_TTL_SECONDS = 900;
+const DEMO_RESET_LOCK_RENEWAL_MILLISECONDS = 5 * 60_000;
+
+export interface DemoResetOptions {
+  writerDrainTimeoutMilliseconds?: number;
+  writerDrainPollMilliseconds?: number;
+}
 
 type DemoCounts = Record<string, number>;
 
@@ -649,7 +658,8 @@ function assertCollectionAllowlist(collections: ResetCollection[]): void {
 
 export async function resetDemoDatabase(
   uri = process.env.DEMO_MONGODB_URI,
-  confirmation = process.argv.includes("--confirm-demo-reset=prms_demo")
+  confirmation = process.argv.includes("--confirm-demo-reset=prms_demo"),
+  options: DemoResetOptions = {}
 ): Promise<{
   before: DemoCounts;
   after: DemoCounts;
@@ -658,35 +668,98 @@ export async function resetDemoDatabase(
 }> {
   if (!isDemoMode()) throw new Error("DEMO_MODE=true is required to reset demo data.");
   if (!confirmation) throw new Error("Pass --confirm-demo-reset=prms_demo to confirm the demo reset.");
-  if (!uri) throw new Error("DEMO_MONGODB_URI must be configured.");
-  assertDemoDatabaseUri(uri);
-
+  const targetUri = assertDemoResetDatabaseTarget(
+    uri,
+    process.env.DEMO_MONGODB_URI
+  );
   const connection = mongoose.createConnection();
   let lockToken: string | null = null;
+  let resetLockRenewal: NodeJS.Timeout | null = null;
+  let renewalPromise: Promise<void> = Promise.resolve();
+  let renewalFailure: unknown;
+  let finalizingResetTransaction = false;
+  let releaseResetLock = true;
   try {
-    await connection.openUri(uri, { bufferCommands: false });
-    assertDemoConnectedDatabase(connection.name);
+    await connection.openUri(targetUri, { bufferCommands: false });
+    assertDemoResetConnectedDatabase(targetUri, connection.name);
+    const database = connection.db;
+    if (!database) {
+      throw new Error("Demo reset could not verify its connected database.");
+    }
 
     const models = createResetModels(connection);
     const collections = createResetCollections(models);
     assertCollectionAllowlist(collections);
     for (const collection of collections) await collection.initialize();
-    lockToken = randomUUID();
-    if (!(await acquireDemoResetLock(lockToken))) {
+    const requestedLockToken = randomUUID();
+    if (!(await acquireDemoResetLock(
+      requestedLockToken,
+      DEMO_RESET_LOCK_TTL_SECONDS,
+      database
+    ))) {
       throw new Error("Demo reset could not acquire the writer lock.");
     }
+    lockToken = requestedLockToken;
+    const resetLockToken = requestedLockToken;
+    resetLockRenewal = setInterval(() => {
+      if (renewalFailure || finalizingResetTransaction) return;
+      renewalPromise = renewalPromise
+        .then(() => extendDemoResetLock(
+          resetLockToken,
+          DEMO_RESET_LOCK_TTL_SECONDS,
+          database
+        ))
+        .catch((error: unknown) => {
+          renewalFailure = error;
+        });
+    }, DEMO_RESET_LOCK_RENEWAL_MILLISECONDS);
+    await waitForDemoWritersToDrain(resetLockToken, {
+      timeoutMilliseconds: options.writerDrainTimeoutMilliseconds,
+      pollMilliseconds: options.writerDrainPollMilliseconds,
+      database,
+    });
+    await renewalPromise;
+    if (renewalFailure) {
+      throw new Error("Demo reset lock renewal failed while draining writers.");
+    }
+
     const before = await readCounts(collections);
     const indexesBefore = await readIndexDefinitions(collections);
 
     const session = await connection.startSession();
+    releaseResetLock = false;
     try {
       await session.withTransaction(async () => {
+        finalizingResetTransaction = false;
+        await extendDemoResetLock(
+          resetLockToken,
+          DEMO_RESET_LOCK_TTL_SECONDS,
+          database,
+          session
+        );
         for (const collection of collections) await collection.clear(session);
         await seedFixtures(new Date(), session, models);
+        await renewalPromise;
+        if (renewalFailure) {
+          throw new Error("Demo reset lock renewal failed.");
+        }
+        finalizingResetTransaction = true;
+        try {
+          await extendDemoResetLock(
+            resetLockToken,
+            DEMO_RESET_LOCK_TTL_SECONDS,
+            database,
+            session
+          );
+        } catch (error) {
+          finalizingResetTransaction = false;
+          throw error;
+        }
       });
     } finally {
       await session.endSession();
     }
+    finalizingResetTransaction = false;
 
     const after = await readCounts(collections);
     const indexesAfter = await readIndexDefinitions(collections);
@@ -708,6 +781,10 @@ export async function resetDemoDatabase(
       });
       if (!seededAccount) throw new Error("A stable demo role account failed verification.");
     }
+    await renewalPromise;
+    if (renewalFailure) {
+      throw new Error("Demo reset lock renewal failed.");
+    }
 
     const indexCounts = Object.fromEntries(
       Object.entries(indexesAfter).map(([name, indexes]) => [name, indexes.length])
@@ -715,10 +792,18 @@ export async function resetDemoDatabase(
     const indexFingerprint = createHash("sha256")
       .update(JSON.stringify(indexesAfter))
       .digest("hex");
+    releaseResetLock = true;
     return { before, after, indexCounts, indexFingerprint };
   } finally {
-    if (lockToken) await releaseDemoResetLock(lockToken);
-    await connection.close();
+    if (resetLockRenewal) clearInterval(resetLockRenewal);
+    await renewalPromise;
+    try {
+      if (releaseResetLock && lockToken && connection.db) {
+        await releaseDemoResetLock(lockToken, connection.db);
+      }
+    } finally {
+      await connection.close();
+    }
   }
 }
 

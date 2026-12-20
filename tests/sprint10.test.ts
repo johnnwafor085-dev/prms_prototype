@@ -10,10 +10,8 @@ import {
   getRateLimitHeaders,
   RATE_LIMIT_POLICIES,
   RateLimitInstances,
-  validateRateLimitConfiguration,
-  resetRateLimitForTests,
 } from "../lib/rateLimit";
-import { getRedisClient, resetRedisClientForTests } from "../lib/redis";
+import { RateLimitStorageUnavailableError } from "../lib/mongoRateLimitStore";
 import { hasTrustedRequestOrigin } from "../lib/requestOrigin";
 import { createProxy } from "../proxy";
 import { getSeedConfiguration } from "../scripts/seedConfiguration";
@@ -173,24 +171,6 @@ test("Sprint 10 rate-limit policies use the configured sliding-window thresholds
     generalApi: { limit: 300, window: "1 m" },
     demoMutation: { limit: 60, window: "1 m" },
   });
-  assert.equal(validateRateLimitConfiguration({
-    UPSTASH_REDIS_REST_URL: "https://redis.example.test",
-    UPSTASH_REDIS_REST_TOKEN: "synthetic-token",
-  }, true), true);
-  assert.throws(() => validateRateLimitConfiguration({}, true), /configuration/);
-  assert.equal(validateRateLimitConfiguration({}, false), false);
-});
-
-test("Redis client initialises lazily only when environment configuration is complete", () => {
-  resetRedisClientForTests();
-  resetRateLimitForTests();
-  assert.equal(getRedisClient({}), null);
-  assert.equal(getRedisClient({
-    UPSTASH_REDIS_REST_URL: "https://redis.example.test",
-    UPSTASH_REDIS_REST_TOKEN: "synthetic-token",
-  }) !== null, true);
-  resetRedisClientForTests();
-  resetRateLimitForTests();
 });
 
 test("Sprint 10 client IP extraction trusts Netlify IP only on Netlify", () => {
@@ -298,44 +278,54 @@ test("Sprint 10 429 responses include accurate standard rate-limit headers", asy
   }, 8_500).get("Retry-After"), "2");
 });
 
-test("Sprint 10 Redis failures and missing trusted production IP fail closed", async () => {
-  const { proxy } = testProxy({
-    rateLimit: async () => {
-      throw new Error("synthetic Redis failure");
-    },
-  });
-  const originalError = console.error;
-  const logged: unknown[][] = [];
-  console.error = (...args: unknown[]) => logged.push(args);
+test("Sprint 10 MongoDB failures and missing trusted production IP fail closed", async () => {
+  const previousDemoMode = process.env.DEMO_MODE;
+  process.env.DEMO_MODE = "false";
   try {
-    const unavailable = await proxy(loginRequest());
-    assert.equal(unavailable.status, 503);
-    assert.deepEqual(await unavailable.json(), {
-      success: false,
-      message: "Rate-limit enforcement is unavailable.",
-      data: null,
+    const { proxy } = testProxy({
+      rateLimit: async () => {
+        throw new RateLimitStorageUnavailableError();
+      },
     });
-    assert.deepEqual(logged[0], [
-      "[rate-limit] enforcement unavailable",
-      { policy: "login", runtime: "other" },
-    ]);
-  } finally {
-    console.error = originalError;
-  }
+    const originalError = console.error;
+    const logged: unknown[][] = [];
+    console.error = (...args: unknown[]) => logged.push(args);
+    try {
+      const unavailable = await proxy(loginRequest());
+      assert.equal(unavailable.status, 503);
+      assert.deepEqual(await unavailable.json(), {
+        success: false,
+        message: "Rate-limit enforcement is unavailable.",
+        data: null,
+      });
+      assert.equal(logged[0][0], "[rate-limit] storage unavailable");
+      assert.deepEqual(logged[0][1], {
+        policy: "login",
+        errorName: "RateLimitStorageUnavailableError",
+        causeName: "NotProvided",
+        runtime: "other",
+      });
+    } finally {
+      console.error = originalError;
+    }
 
-  const missingIpProxy = createProxy({
-    rateLimit: async () => {
-      throw new Error("must not be called");
-    },
-    getClientIp: () => null,
-  });
-  const previousError = console.error;
-  console.error = () => undefined;
-  try {
-    const noIp = await missingIpProxy(loginRequest());
-    assert.equal(noIp.status, 503);
+    const missingIpProxy = createProxy({
+      rateLimit: async () => {
+        throw new Error("must not be called");
+      },
+      getClientIp: () => null,
+    });
+    const previousError = console.error;
+    console.error = () => undefined;
+    try {
+      const noIp = await missingIpProxy(loginRequest());
+      assert.equal(noIp.status, 503);
+    } finally {
+      console.error = previousError;
+    }
   } finally {
-    console.error = previousError;
+    if (previousDemoMode === undefined) delete process.env.DEMO_MODE;
+    else process.env.DEMO_MODE = previousDemoMode;
   }
 });
 
@@ -372,6 +362,10 @@ test("Sprint 10 MongoDB URI validation rejects non-MongoDB and malformed targets
   assert.equal(validateMongoUri("mongodb://127.0.0.1:27017/prms_test"), "mongodb://127.0.0.1:27017/prms_test");
   assert.equal(validateMongoUri("mongodb+srv://cluster.example.test/prms_test"), "mongodb+srv://cluster.example.test/prms_test");
   assert.throws(() => validateMongoUri(undefined), /MONGODB_URI/);
+  assert.throws(
+    () => validateMongoUri(undefined, "DEMO_MONGODB_URI"),
+    /DEMO_MONGODB_URI/
+  );
   assert.throws(() => validateMongoUri("https://example.test/prms"), /mongodb/);
   assert.throws(() => validateMongoUri("mongodb+srv://cluster.example.test:27017/prms_test"), /SRV host/);
   assert.throws(() => validateMongoUri("mongodb://example.test:99999/prms_test"), /mongodb/);

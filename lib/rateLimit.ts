@@ -1,6 +1,9 @@
-import { Ratelimit } from "@upstash/ratelimit";
-import type { Redis } from "@upstash/redis";
-import { getRedisClient } from "@/lib/redis";
+import {
+  MongoRateLimitStore,
+  RateLimitStorageUnavailableError,
+  type RateLimitDatabase,
+} from "@/lib/mongoRateLimitStore";
+import type { ClientSession } from "mongodb";
 
 export const RATE_LIMIT_POLICIES = {
   login: { limit: 5, window: "15 m" },
@@ -9,6 +12,18 @@ export const RATE_LIMIT_POLICIES = {
   generalApi: { limit: 300, window: "1 m" },
   demoMutation: { limit: 60, window: "1 m" },
 } as const;
+
+export const DEMO_WRITE_PERMIT_TTL_SECONDS = 60;
+export const DEMO_WRITE_PERMIT_RENEWAL_MILLISECONDS = 15_000;
+export const DEMO_WRITER_DRAIN_TIMEOUT_MILLISECONDS = 120_000;
+export const DEMO_WRITER_DRAIN_POLL_MILLISECONDS = 100;
+
+export class DemoWriterDrainTimeoutError extends Error {
+  constructor() {
+    super("Demo reset timed out waiting for active writers to drain.");
+    this.name = "DemoWriterDrainTimeoutError";
+  }
+}
 
 export type RateLimitPolicy = keyof typeof RATE_LIMIT_POLICIES;
 
@@ -28,24 +43,6 @@ export type RateLimitCheck = (
   policy: RateLimitPolicy,
   identifier: string
 ) => Promise<RateLimitResult>;
-
-export class RateLimitConfigurationError extends Error {
-  constructor() {
-    super("Upstash rate-limit configuration is unavailable.");
-    this.name = "RateLimitConfigurationError";
-  }
-}
-
-export function validateRateLimitConfiguration(
-  environment: Record<string, string | undefined>,
-  production: boolean
-): boolean {
-  const url = environment.UPSTASH_REDIS_REST_URL;
-  const token = environment.UPSTASH_REDIS_REST_TOKEN;
-  const configured = Boolean(url?.trim() && token?.trim());
-  if (production && !configured) throw new RateLimitConfigurationError();
-  return configured;
-}
 
 async function hashIdentifier(identifier: string): Promise<string> {
   const digest = await globalThis.crypto.subtle.digest(
@@ -119,119 +116,183 @@ export function getClientIp(
   return validIp(forwardedIp ?? null) ?? "127.0.0.1";
 }
 
-function createUpstashLimiters(client: Redis): RateLimitInstances {
-  return {
-    login: new Ratelimit({
-      redis: client,
-      limiter: Ratelimit.slidingWindow(
-        RATE_LIMIT_POLICIES.login.limit,
-        RATE_LIMIT_POLICIES.login.window
-      ),
-      prefix: "prms:rate-limit:login",
-      ephemeralCache: false,
-    }),
-    demoLogin: new Ratelimit({
-      redis: client,
-      limiter: Ratelimit.slidingWindow(
-        RATE_LIMIT_POLICIES.demoLogin.limit,
-        RATE_LIMIT_POLICIES.demoLogin.window
-      ),
-      prefix: "prms:rate-limit:demo-login",
-      ephemeralCache: false,
-    }),
-    authenticatedApi: new Ratelimit({
-      redis: client,
-      limiter: Ratelimit.slidingWindow(
-        RATE_LIMIT_POLICIES.authenticatedApi.limit,
-        RATE_LIMIT_POLICIES.authenticatedApi.window
-      ),
-      prefix: "prms:rate-limit:authenticated-api",
-      ephemeralCache: false,
-    }),
-    generalApi: new Ratelimit({
-      redis: client,
-      limiter: Ratelimit.slidingWindow(
-        RATE_LIMIT_POLICIES.generalApi.limit,
-        RATE_LIMIT_POLICIES.generalApi.window
-      ),
-      prefix: "prms:rate-limit:general-api",
-      ephemeralCache: false,
-    }),
-    demoMutation: new Ratelimit({
-      redis: client,
-      limiter: Ratelimit.slidingWindow(
-        RATE_LIMIT_POLICIES.demoMutation.limit,
-        RATE_LIMIT_POLICIES.demoMutation.window
-      ),
-      prefix: "prms:rate-limit:demo-mutation",
-      ephemeralCache: false,
-    }),
+const RATE_LIMIT_WINDOW_MILLISECONDS: Record<RateLimitPolicy, number> = {
+  login: 15 * 60_000,
+  demoLogin: 15 * 60_000,
+  authenticatedApi: 60_000,
+  generalApi: 60_000,
+  demoMutation: 60_000,
+};
+
+export function createMongoRateLimitCheck(
+  store: MongoRateLimitStore
+): RateLimitCheck {
+  return async (policy, identifier) => {
+    const key = `${policy}:${await hashIdentifier(`${policy}\0${identifier}`)}`;
+    return store.consume(
+      key,
+      RATE_LIMIT_POLICIES[policy].limit,
+      RATE_LIMIT_WINDOW_MILLISECONDS[policy]
+    );
   };
 }
 
-let configuredRateLimit: RateLimitCheck | null | undefined;
+export async function createConnectedRateLimitStore(
+  connect: () => Promise<{ connection: { db?: RateLimitDatabase | undefined } }>
+): Promise<MongoRateLimitStore> {
+  let connection: Awaited<ReturnType<typeof connect>>;
+  try {
+    connection = await connect();
+  } catch (error) {
+    throw new RateLimitStorageUnavailableError(error);
+  }
 
-function getConfiguredRateLimit(): RateLimitCheck | null {
-  if (configuredRateLimit) return configuredRateLimit;
-  const redis = getRedisClient(process.env);
-  configuredRateLimit = redis
-    ? createRateLimitService(createUpstashLimiters(redis))
-    : null;
-  return configuredRateLimit;
+  if (!connection.connection.db) {
+    throw new RateLimitStorageUnavailableError(
+      new Error("Connected MongoDB database handle is unavailable.")
+    );
+  }
+  return new MongoRateLimitStore(connection.connection.db);
 }
 
-export function resetRateLimitForTests(): void {
-  configuredRateLimit = undefined;
+async function getConnectedStore(): Promise<MongoRateLimitStore> {
+  try {
+    const { connectToDatabase } = await import("@/lib/mongodb");
+    return await createConnectedRateLimitStore(connectToDatabase);
+  } catch (error) {
+    if (error instanceof RateLimitStorageUnavailableError) throw error;
+    throw new RateLimitStorageUnavailableError(error);
+  }
 }
 
 export async function checkRateLimit(
   policy: RateLimitPolicy,
   identifier: string
 ): Promise<RateLimitResult> {
-  validateRateLimitConfiguration(process.env, process.env.NODE_ENV === "production");
-  const rateLimit = getConfiguredRateLimit();
-  if (!rateLimit) throw new RateLimitConfigurationError();
-  return rateLimit(policy, identifier);
+  return createMongoRateLimitCheck(await getConnectedStore())(policy, identifier);
 }
 
-const DEMO_RESET_LOCK_KEY = "prms:demo:reset-lock";
-const releaseLockScript =
-  "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end";
-const acquireResetLockScript =
-  "if redis.call('SET', KEYS[1], ARGV[1], 'NX', 'EX', ARGV[2]) then return 1 else return 0 end";
-
-function requireRedis(): Redis {
-  const redis = getRedisClient(process.env);
-  if (!redis) throw new RateLimitConfigurationError();
-  return redis;
+async function getResetLockStore(
+  database?: RateLimitDatabase
+): Promise<MongoRateLimitStore> {
+  if (database) return new MongoRateLimitStore(database);
+  return getConnectedStore();
 }
 
-export async function isDemoResetLocked(): Promise<boolean> {
-  const lockToken = await requireRedis().get<string>(DEMO_RESET_LOCK_KEY);
-  return lockToken !== null;
+export async function isDemoResetLocked(
+  database?: RateLimitDatabase
+): Promise<boolean> {
+  return (await getResetLockStore(database)).isDemoResetLocked();
 }
 
 export async function acquireDemoResetLock(
   token: string,
-  ttlSeconds = 900
+  ttlSeconds = 900,
+  database?: RateLimitDatabase
 ): Promise<boolean> {
-  const client = requireRedis();
-  const result = await client.eval<unknown[], number>(
-    acquireResetLockScript,
-    [DEMO_RESET_LOCK_KEY],
-    [token, String(ttlSeconds)]
-  );
-  return result === 1;
+  return (await getResetLockStore(database)).acquireDemoResetLock(token, ttlSeconds);
 }
 
-export async function releaseDemoResetLock(token: string): Promise<void> {
-  const removed = await requireRedis().eval<unknown[], number>(
-    releaseLockScript,
-    [DEMO_RESET_LOCK_KEY],
-    [token]
+export async function extendDemoResetLock(
+  token: string,
+  ttlSeconds = 900,
+  database?: RateLimitDatabase,
+  session?: ClientSession
+): Promise<void> {
+  return (await getResetLockStore(database)).extendDemoResetLock(
+    token,
+    ttlSeconds,
+    session
   );
-  if (removed !== 1) {
-    throw new Error("The demo reset lock was not held by this run.");
+}
+
+export async function releaseDemoResetLock(
+  token: string,
+  database?: RateLimitDatabase
+): Promise<void> {
+  return (await getResetLockStore(database)).releaseDemoResetLock(token);
+}
+
+export async function acquireDemoWritePermit(
+  token: string,
+  ttlSeconds = DEMO_WRITE_PERMIT_TTL_SECONDS,
+  database?: RateLimitDatabase
+): Promise<boolean> {
+  return (await getResetLockStore(database)).acquireDemoWritePermit(
+    token,
+    ttlSeconds
+  );
+}
+
+export async function renewDemoWritePermit(
+  token: string,
+  ttlSeconds = DEMO_WRITE_PERMIT_TTL_SECONDS,
+  database?: RateLimitDatabase
+): Promise<void> {
+  return (await getResetLockStore(database)).renewDemoWritePermit(
+    token,
+    ttlSeconds
+  );
+}
+
+export async function fenceDemoWriterPermit(
+  token: string,
+  session: ClientSession,
+  database?: RateLimitDatabase
+): Promise<boolean> {
+  return (await getResetLockStore(database)).fenceDemoWriterPermit(
+    token,
+    session
+  );
+}
+
+export async function releaseDemoWritePermit(
+  token: string,
+  database?: RateLimitDatabase
+): Promise<void> {
+  return (await getResetLockStore(database)).releaseDemoWritePermit(token);
+}
+
+export async function getActiveDemoWriterCount(
+  resetToken: string,
+  database?: RateLimitDatabase
+): Promise<number> {
+  return (await getResetLockStore(database)).getActiveDemoWriterCount(resetToken);
+}
+
+export async function waitForDemoWritersToDrain(
+  resetToken: string,
+  options: {
+    timeoutMilliseconds?: number;
+    pollMilliseconds?: number;
+    database?: RateLimitDatabase;
+  } = {}
+): Promise<void> {
+  const timeoutMilliseconds =
+    options.timeoutMilliseconds ?? DEMO_WRITER_DRAIN_TIMEOUT_MILLISECONDS;
+  const pollMilliseconds =
+    options.pollMilliseconds ?? DEMO_WRITER_DRAIN_POLL_MILLISECONDS;
+  if (
+    !Number.isSafeInteger(timeoutMilliseconds) ||
+    timeoutMilliseconds < 1 ||
+    !Number.isSafeInteger(pollMilliseconds) ||
+    pollMilliseconds < 1
+  ) {
+    throw new RangeError("Demo writer drain timeout and poll interval must be positive integers.");
+  }
+
+  const deadline = Date.now() + timeoutMilliseconds;
+  while (true) {
+    const activeWriters = await getActiveDemoWriterCount(
+      resetToken,
+      options.database
+    );
+    if (activeWriters === 0) return;
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw new DemoWriterDrainTimeoutError();
+    await new Promise<void>((resolve) =>
+      setTimeout(resolve, Math.min(pollMilliseconds, remaining))
+    );
   }
 }
 

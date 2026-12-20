@@ -1,4 +1,9 @@
-import mongoose, { ClientSession, Types } from "mongoose";
+import { ClientSession, Types } from "mongoose";
+import {
+  endDemoAwareSession,
+  runDemoAwareTransaction,
+  startDemoAwareSession,
+} from "@/lib/demoAwareTransaction";
 import { nanoid } from "nanoid";
 import AdminRoleFenceModel from "@/models/AdminRoleFence";
 import DepartmentModel from "@/models/Department";
@@ -236,10 +241,10 @@ export async function createStaff(
     if (duplicateEmail) return failure("CONFLICT", "Account email is already in use.");
   }
 
-  const session = await mongoose.startSession();
+  const session = await startDemoAwareSession();
   let createdStaff: StoredStaff | null = null;
   try {
-    await session.withTransaction(async () => {
+    await runDemoAwareTransaction(session, async () => {
       let userId: Types.ObjectId | undefined;
       if (parsed.data.account) {
         if (parsed.data.account.role === UserRole.ADMIN) {
@@ -287,7 +292,7 @@ export async function createStaff(
     }
     throw error;
   } finally {
-    await session.endSession();
+    await endDemoAwareSession(session);
   }
   if (!createdStaff) return failure("SERVER_ERROR", "Staff profile was not created.");
   return { success: true, value: await toStaffResponse(createdStaff) };
@@ -365,9 +370,9 @@ export async function createStaffAccount(
   if (!staff) return failure("NOT_FOUND", "Staff profile was not found.");
   if (staff.user) return failure("CONFLICT", "This staff profile already has a login account.");
   if (!staff.isActive) return failure("CONFLICT", "Activate the staff profile before linking a login account.");
-  const session = await mongoose.startSession();
+  const session = await startDemoAwareSession();
   try {
-    await session.withTransaction(async () => {
+    await runDemoAwareTransaction(session, async () => {
       if (parsed.data.role === UserRole.ADMIN) await lockAdminRoleChanges(session);
       const password = await hashPassword(parsed.data.password);
       const [account] = await UserModel.create(
@@ -396,7 +401,7 @@ export async function createStaffAccount(
     }
     throw error;
   } finally {
-    await session.endSession();
+    await endDemoAwareSession(session);
   }
   const updated = await StaffProfileModel.findOne({ staffId }).lean<StoredStaff>().exec();
   if (!updated) return failure("NOT_FOUND", "Staff profile was not found.");
@@ -446,9 +451,9 @@ async function persistStaffUpdates(
       { new: true, runValidators: true }
     ).lean<StoredStaff>().exec();
   }
-  const session = await mongoose.startSession();
+  const session = await startDemoAwareSession();
   try {
-    await session.withTransaction(async () => {
+    await runDemoAwareTransaction(session, async () => {
       await lockAdminRoleChanges(session);
       const account = await UserModel.findById(current.user)
         .select("_id role isActive")
@@ -470,7 +475,7 @@ async function persistStaffUpdates(
       ).exec();
     });
   } finally {
-    await session.endSession();
+    await endDemoAwareSession(session);
   }
   return StaffProfileModel.findOne({ staffId }).lean<StoredStaff>().exec();
 }
@@ -479,9 +484,9 @@ async function persistStaffAccountUpdate(
   staff: { _id: Types.ObjectId; user?: Types.ObjectId; isActive: boolean },
   update: { role?: UserRole; isActive?: boolean }
 ): Promise<AdministrationFailure | null> {
-  const session = await mongoose.startSession();
+  const session = await startDemoAwareSession();
   try {
-    await session.withTransaction(async () => {
+    await runDemoAwareTransaction(session, async () => {
       await lockAdminRoleChanges(session);
       if (update.isActive === true) {
         const currentStaff = await StaffProfileModel.findById(staff._id)
@@ -518,7 +523,7 @@ async function persistStaffAccountUpdate(
     }
     throw error;
   } finally {
-    await session.endSession();
+    await endDemoAwareSession(session);
   }
 }
 

@@ -1,4 +1,9 @@
-import mongoose, { ClientSession, Types } from "mongoose";
+import { ClientSession, Types } from "mongoose";
+import {
+  endDemoAwareSession,
+  runDemoAwareTransaction,
+  startDemoAwareSession,
+} from "@/lib/demoAwareTransaction";
 import { nanoid } from "nanoid";
 import { CurrentUser } from "@/lib/currentUser";
 import { connectToDatabase } from "@/lib/mongodb";
@@ -286,10 +291,10 @@ export async function createLaboratoryRequest(
   const parsed = LaboratoryRequestCreateSchema.safeParse(input);
   if (!parsed.success) return fail("VALIDATION", "Laboratory request is invalid.");
 
-  const session = await mongoose.startSession();
+  const session = await startDemoAwareSession();
   let requestId: string | null = null;
   try {
-    await session.withTransaction(async () => {
+    await runDemoAwareTransaction(session, async () => {
       const currentActor = await findCurrentActor(actor, session);
       if (!currentActor || currentActor.role !== UserRole.DOCTOR) {
         throw new LaboratoryForbiddenError();
@@ -359,7 +364,7 @@ export async function createLaboratoryRequest(
     if (error instanceof PatientMissingError) return fail("NOT_FOUND", "Encounter patient was not found.");
     throw error;
   } finally {
-    await session.endSession();
+    await endDemoAwareSession(session);
   }
   if (!requestId) return fail("SERVER_ERROR", "Laboratory request was not created.");
   const created = await LaboratoryRequestModel.findOne({ requestId })

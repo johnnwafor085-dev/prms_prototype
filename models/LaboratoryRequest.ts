@@ -1,3 +1,4 @@
+import "@/models/demoWriterGuard";
 import mongoose, { Document, Model, Schema, Types } from "mongoose";
 import { LABORATORY_STATUSES, LaboratoryStatus } from "@/types/laboratory";
 import { COLLECTIONS } from "@/utils/constants";

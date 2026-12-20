@@ -1,5 +1,6 @@
-import mongoose, { ClientSession, Types } from "mongoose";
+import { ClientSession, Types } from "mongoose";
 import { connectToDatabase } from "@/lib/mongodb";
+import { executeDemoAwareTransaction } from "@/lib/demoAwareTransaction";
 import {
   AppointmentActor,
   AppointmentOperation,
@@ -324,19 +325,7 @@ function recordFromTransaction(
 async function executeTransaction<T>(
   work: (session: ClientSession) => Promise<T>
 ): Promise<T> {
-  const session = await mongoose.startSession();
-  let outcome: T | undefined;
-  try {
-    await session.withTransaction(async () => {
-      outcome = await work(session);
-    });
-    if (outcome === undefined) {
-      throw new Error("Appointment transaction completed without a result.");
-    }
-    return outcome;
-  } finally {
-    await session.endSession();
-  }
+  return executeDemoAwareTransaction(work);
 }
 
 const mongoStore: AppointmentStore = {

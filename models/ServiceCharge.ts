@@ -1,3 +1,4 @@
+import "@/models/demoWriterGuard";
 import mongoose, { Document, Model, Schema } from "mongoose";
 import { CURRENCIES, BillingCurrency } from "@/types/billing";
 import { COLLECTIONS } from "@/utils/constants";

@@ -1,3 +1,4 @@
+import { withDemoWriterPermit } from "@/lib/demoWriterPermit";
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateSprint8Request, requireSprint8Role } from "@/lib/sprint8Authorization";
 import { adjustInventory } from "@/services/pharmacyService";
@@ -9,7 +10,7 @@ interface RouteContext {
   params: Promise<{ medicineId: string }>;
 }
 
-export async function POST(request: NextRequest, context: RouteContext): Promise<NextResponse> {
+async function post(request: NextRequest, context: RouteContext): Promise<NextResponse> {
   const auth = await authenticateSprint8Request(request);
   if (!auth.authorized) return auth.response;
   const denied = requireSprint8Role(auth.actor, [UserRole.PHARMACIST]);
@@ -25,3 +26,5 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
     return sprint8ServerError("[POST /api/pharmacy/medicines/[medicineId]/inventory]", "Unable to adjust inventory.", error);
   }
 }
+
+export const POST = withDemoWriterPermit(post);
